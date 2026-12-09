@@ -197,7 +197,7 @@ version in `meta.schema_version`; currently 2).
 Hosted on **PythonAnywhere** (free web app) at a stable HTTPS URL. Setup
 steps: `PYTHONANYWHERE.md`. Bootstrap: `tools/pa_bootstrap.sh`.
 
-**Public URL:** `https://<username>.pythonanywhere.com` (fill in after deploy).
+**Public URL:** [https://anaysharma.pythonanywhere.com](https://anaysharma.pythonanywhere.com)
 
 | Item | Production behavior |
 | --- | --- |

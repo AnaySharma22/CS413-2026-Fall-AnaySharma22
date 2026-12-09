@@ -128,22 +128,23 @@ the real function still runs. None of these helpers are used by `serve.py`.
 
 ## Bonus: public HTTPS deployment checks
 
-Host: **PythonAnywhere** (`PYTHONANYWHERE.md`). After the site is live, run
-checks from outside the host (this machine against
-`https://<username>.pythonanywhere.com`, then a phone on cellular). No
-credentials are recorded.
+Host: **PythonAnywhere** at
+[https://anaysharma.pythonanywhere.com](https://anaysharma.pythonanywhere.com)
+(`PYTHONANYWHERE.md`). Checker:
+`tools/public_checks.py --url https://anaysharma.pythonanywhere.com`.
+No credentials are recorded.
 
 | Check | Result |
 | --- | --- |
-| Pages `/`, `/signin`, `/register`, `/studio` over HTTPS | pending deploy |
-| Unauthenticated `GET /api/v1/programs` → 401 | pending deploy |
-| Registration and sign-in | pending deploy |
-| `Secure` + `__Host-` session cookie | pending deploy |
-| Authenticated program create | pending deploy |
-| Page reload gets a session-bound CSRF token; save succeeds | pending deploy |
-| Invalid CSRF token → 403; foreign `Origin` → 403 | pending deploy |
-| Real LAMBDA3 over public `/rpc`: value `42`, `-32010`, `-32011` | pending deploy |
-| HSTS header | pending deploy |
-| Cross-account get → 404 | pending deploy |
-| Saved program remains after a Web-tab Reload | pending deploy |
+| Pages `/`, `/signin`, `/register`, `/studio` over HTTPS | OK (2026-12-09) |
+| Unauthenticated `GET /api/v1/programs` → 401 | OK |
+| Registration and sign-in | OK |
+| `Secure` + `__Host-` session cookie | OK |
+| Authenticated program create | OK |
+| Page reload gets a session-bound CSRF token; save succeeds | OK |
+| Invalid CSRF token → 403; foreign `Origin` → 403 | OK |
+| Real LAMBDA3 over public `/rpc`: value `42`, `-32010`, `-32011` | OK |
+| HSTS header | OK |
+| Cross-account get → 404 | OK |
+| Saved program remains after a Web-tab Reload | pending (click Reload, then re-check) |
 | Different device on a different network (phone on cellular): register, sign in, save, reload | pending (manual) |
