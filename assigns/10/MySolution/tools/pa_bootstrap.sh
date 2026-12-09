@@ -1,0 +1,89 @@
+#!/usr/bin/env bash
+# Run once in a PythonAnywhere Bash console after you create the account.
+# Usage:
+#   bash <(curl -s ...)   # or paste after: cd ~
+#   bash ~/CS413-2026-Fall-AnaySharma22/assigns/10/MySolution/tools/pa_bootstrap.sh
+#
+# If the repo is not cloned yet, this script clones it.
+
+set -euo pipefail
+
+USER_NAME="${USER:?}"
+REPO_URL="${REPO_URL:-https://github.com/AnaySharma22/CS413-2026-Fall-AnaySharma22.git}"
+REPO_DIR="${HOME}/CS413-2026-Fall-AnaySharma22"
+SOLUTION="${REPO_DIR}/assigns/10/MySolution"
+VENV_NAME="${VENV_NAME:-studio}"
+DATA_DIR="${HOME}/studio-data"
+
+echo "==> user ${USER_NAME}"
+echo "==> repo ${REPO_DIR}"
+
+if [[ ! -d "${REPO_DIR}/.git" ]]; then
+  echo "==> cloning repository"
+  git clone "${REPO_URL}" "${REPO_DIR}"
+else
+  echo "==> pulling latest"
+  git -C "${REPO_DIR}" pull --ff-only
+fi
+
+mkdir -p "${DATA_DIR}/backups"
+
+# Prefer a current Python 3 on the image.
+PYBIN=""
+for candidate in python3.13 python3.12 python3.11 python3.10 python3; do
+  if command -v "${candidate}" >/dev/null 2>&1; then
+    PYBIN="$(command -v "${candidate}")"
+    break
+  fi
+done
+if [[ -z "${PYBIN}" ]]; then
+  echo "No python3 found" >&2
+  exit 1
+fi
+echo "==> python ${PYBIN}"
+
+# virtualenvwrapper is available on PythonAnywhere Bash consoles.
+if [[ ! -d "${HOME}/.virtualenvs/${VENV_NAME}" ]]; then
+  echo "==> creating virtualenv ${VENV_NAME}"
+  # shellcheck disable=SC1091
+  source /usr/local/bin/virtualenvwrapper.sh || true
+  mkvirtualenv --python="${PYBIN}" "${VENV_NAME}"
+else
+  echo "==> reusing virtualenv ${VENV_NAME}"
+  # shellcheck disable=SC1091
+  source /usr/local/bin/virtualenvwrapper.sh || true
+  workon "${VENV_NAME}" || true
+fi
+
+VENV_PY="${HOME}/.virtualenvs/${VENV_NAME}/bin/python"
+VENV_PIP="${HOME}/.virtualenvs/${VENV_NAME}/bin/pip"
+"${VENV_PIP}" install --upgrade pip
+"${VENV_PIP}" install -r "${SOLUTION}/requirements.txt"
+
+export STUDIO_PA_USER="${USER_NAME}"
+export STUDIO_DATA_DIR="${DATA_DIR}"
+export STUDIO_SECURE_COOKIES=1
+export STUDIO_TRUST_PROXY=1
+export STUDIO_EMBED_LAMBDA=1
+export STUDIO_APP_ORIGIN="https://${USER_NAME}.pythonanywhere.com"
+
+echo "==> smoke-importing WSGI application"
+cd "${SOLUTION}"
+STUDIO_PA_USER="${USER_NAME}" STUDIO_DATA_DIR="${DATA_DIR}" \
+  STUDIO_SECURE_COOKIES=1 STUDIO_TRUST_PROXY=1 STUDIO_EMBED_LAMBDA=1 \
+  STUDIO_APP_ORIGIN="https://${USER_NAME}.pythonanywhere.com" \
+  "${VENV_PY}" -c "import wsgi; print('ok', wsgi.application)"
+
+echo
+echo "Bootstrap finished. Finish in the Web tab:"
+echo "  1. Add a new web app → Manual configuration → same Python as ${PYBIN}"
+echo "  2. Source code:        ${SOLUTION}"
+echo "  3. Working directory:  ${SOLUTION}"
+echo "  4. Virtualenv:         ${HOME}/.virtualenvs/${VENV_NAME}"
+echo "  5. WSGI file: replace contents with a single import of ${SOLUTION}/wsgi.py"
+echo "     (see assigns/10/MySolution/deploy/pythonanywhere.md)"
+echo "  6. Reload the web app"
+echo "  7. Open https://${USER_NAME}.pythonanywhere.com/"
+echo "  8. Tasks tab (if available): schedule"
+echo "       ${VENV_PY} ${SOLUTION}/tools/pa_daily_backup.py"
+echo "     once per day."

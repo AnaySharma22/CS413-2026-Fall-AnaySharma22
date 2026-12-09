@@ -84,8 +84,8 @@ using the first account's token also gets `403`.
 **`test_forwarded_headers_ignored_unless_trusted` (item 9).** Four failed sign-ins
 from one client, each with a different forged `X-Forwarded-For` and
 `CF-Connecting-IP`, give `401, 401, 401, 429`: the forged headers do not create
-new client keys. With `trust_proxy_headers=True` (the Cloudflare deployment),
-the same requests are keyed by `CF-Connecting-IP`.
+new client keys. With `trust_proxy_headers=True` (PythonAnywhere / other
+proxied HTTPS hosts), the same requests are keyed by the forwarded client IP.
 
 **`test_full_auth_flow_logs_no_secrets` (item 4).** Runs a real HTTP server with
 root logging at `DEBUG`. It goes through register, failed login, login, create,
@@ -128,29 +128,22 @@ the real function still runs. None of these helpers are used by `serve.py`.
 
 ## Bonus: public HTTPS deployment checks
 
-Launcher: `tools/public_deploy.py`. Checker: `tools/public_checks.py
---restart-studio`, which talks to the public `https://…trycloudflare.com`
-origin. Its requests leave the host and come back through Cloudflare's edge,
-like any outside client's.
-
-_Results for the current deployment are recorded below after each launch
-(URL from `deploy/public_url.txt`). No credentials are recorded._
+Host: **PythonAnywhere** (`PYTHONANYWHERE.md`). After the site is live, run
+checks from outside the host (this machine against
+`https://<username>.pythonanywhere.com`, then a phone on cellular). No
+credentials are recorded.
 
 | Check | Result |
 | --- | --- |
-| Pages `/`, `/signin`, `/register`, `/studio` over HTTPS | pending relaunch |
-| Unauthenticated `GET /api/v1/programs` → 401 | pending relaunch |
-| Registration and sign-in | pending relaunch |
-| `Secure` + `__Host-` session cookie | pending relaunch |
-| Authenticated program create | pending relaunch |
-| Page reload gets a session-bound CSRF token; save succeeds | pending relaunch |
-| Invalid CSRF token → 403; foreign `Origin` → 403 | pending relaunch |
-| Real LAMBDA3 over public `/rpc`: value `42`, `-32010`, `-32011` | pending relaunch |
-| HSTS header | pending relaunch |
-| Cross-account get → 404 | pending relaunch |
-| Saved program remains after the studio process is restarted behind the tunnel | pending relaunch |
+| Pages `/`, `/signin`, `/register`, `/studio` over HTTPS | pending deploy |
+| Unauthenticated `GET /api/v1/programs` → 401 | pending deploy |
+| Registration and sign-in | pending deploy |
+| `Secure` + `__Host-` session cookie | pending deploy |
+| Authenticated program create | pending deploy |
+| Page reload gets a session-bound CSRF token; save succeeds | pending deploy |
+| Invalid CSRF token → 403; foreign `Origin` → 403 | pending deploy |
+| Real LAMBDA3 over public `/rpc`: value `42`, `-32010`, `-32011` | pending deploy |
+| HSTS header | pending deploy |
+| Cross-account get → 404 | pending deploy |
+| Saved program remains after a Web-tab Reload | pending deploy |
 | Different device on a different network (phone on cellular): register, sign in, save, reload | pending (manual) |
-
-An earlier deployment, before the session-bound CSRF change, passed the pages,
-401, registration/sign-in, cookie, create, invalid-CSRF, cross-account, and
-restart checks on December 7, 2026. All rows are re-run on the current code.

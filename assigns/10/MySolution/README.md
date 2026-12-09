@@ -194,44 +194,31 @@ version in `meta.schema_version`; currently 2).
 
 ## Bonus: public HTTPS deployment
 
-Reachable from outside the local network through a **Cloudflare quick
-tunnel**.
+Hosted on **PythonAnywhere** (free web app) at a stable HTTPS URL. Setup
+steps: `PYTHONANYWHERE.md`. Bootstrap: `tools/pa_bootstrap.sh`.
 
-```text
-.venv\Scripts\python tools\public_deploy.py
-```
-
-Requires `cloudflared` (`winget install Cloudflare.cloudflared`). The launcher:
-
-1. Starts LAMBDA3 on loopback `127.0.0.1:8000` (not exposed).
-2. Starts the studio on loopback `127.0.0.1:8001` and opens one tunnel to it.
-   Only the studio's port is published; there is no debug server or reloader.
-3. Restarts the studio with `STUDIO_SECURE_COOKIES=1`, `STUDIO_APP_ORIGIN` and
-   `STUDIO_ALLOWED_ORIGINS` set to the exact HTTPS URL, `STUDIO_TRUST_PROXY=1`,
-   and `STUDIO_LAMBDA_UPSTREAM`, so browsers call same-origin `/rpc`.
-4. Restarts the studio automatically if it exits, and takes a validated backup
-   at start and every six hours.
-
-**Public URL:** `https://<current tunnel>.trycloudflare.com`. The live value is
-written to `deploy/public_url.txt` on each launch. Quick-tunnel hostnames change
-on every launch, so check the file after a restart.
+**Public URL:** `https://<username>.pythonanywhere.com` (fill in after deploy).
 
 | Item | Production behavior |
 | --- | --- |
-| Transport | HTTPS terminated by Cloudflare; HSTS sent |
+| Transport | HTTPS on PythonAnywhere; HSTS sent when `STUDIO_SECURE_COOKIES=1` |
 | Cookie | `__Host-studio_session; Secure; HttpOnly; SameSite=Lax; Path=/`, no `Domain` |
-| Auth controls | Same code paths as local: Argon2id verify, server-side sessions, session-bound CSRF + exact Origin, throttling by real client IP, per-account ownership |
-| Durable database | `MySolution/data/studio.db` on the host's disk; survives studio restarts and redeploys (gitignored) |
-| Backup schedule | Automatic at launch and every 6 hours into `data/backups/`, latest 12 kept; manual `tools\backup.py backup` any time |
-| Restore | As above: stop `public_deploy.py`, `verify`, `restore`, relaunch |
-| Availability | Only while the host laptop is on and `public_deploy.py` runs; best-effort, no SLA; quick tunnels have no uptime guarantee |
-| Secrets | None in the repository, client bundles, URLs, or logs; `data/` and `deploy/` are gitignored and backups are never published |
-| Registration | Open self-registration for course reviewers. It is rate-limited, with no email verification. |
+| Auth controls | Same code paths as local: Argon2id, server-side sessions, session-bound CSRF + exact Origin, throttling (proxy headers trusted), per-account ownership |
+| LAMBDA3 | Embedded in the same WSGI app at same-origin `POST /rpc` (`STUDIO_EMBED_LAMBDA=1`); still runs each job in a killable worker process |
+| Durable database | `/home/<user>/studio-data/studio.db` on PythonAnywhere persistent disk (outside the git tree) |
+| Backup schedule | Daily via Tasks tab / `tools/pa_daily_backup.py` (keeps 14); same scrubbing as local backups |
+| Restore | Stop/reload web app as needed; `tools/backup.py restore` against `STUDIO_DATA_DIR` |
+| Availability | Free web app; reload/extend on the Web tab if it idles; CPU-second limits apply |
+| Secrets | None in the repository or client bundles; `studio-data/` stays on the host |
+| Registration | Open self-registration for course reviewers; rate-limited; no email verification |
 
 Safe account creation for reviewers: open `/register`, pick a new username and
 a passphrase of at least 15 characters that you do not use anywhere else, then
 sign in at `/signin`. Do not post passwords in issues, chat, or the write-up.
 External-network checks are recorded in `TESTING.md`.
+
+Local alternative (laptop + Cloudflare quick tunnel): `tools/public_deploy.py`
+with `cloudflared`. Prefer PythonAnywhere for a URL that survives overnight.
 
 ## Presentation
 
@@ -252,6 +239,7 @@ narration, covering every rubric topic. Slides: `final-slides.pptx` / `.pdf`
 | `TESTING.md` | Brief items → tests → observed results; public-deployment checks |
 | `EXPLANATION.md` | Design report, including the LAMBDA3 source-to-result trace |
 | `PRESENTATION.md` | Recording checklist and rubric coverage |
+| `PYTHONANYWHERE.md` | Public HTTPS deploy steps (bonus) |
 | `AI-TRANSCRIPT.md` | AI assistance record |
 
 Rebuild the deck and script with `tools/build_slides.py` and
@@ -267,5 +255,5 @@ Rebuild the deck and script with `tools/build_slides.py` and
   briefly slow each other down (at most 30 s).
 - Backups contain password verifiers; access to `data/backups/` must be
   restricted. Backups are local to the host, not off-site.
-- The public deployment is a laptop behind a quick tunnel, not production
-  operations: no monitoring, alerting, or off-site backups.
+- The public deployment is a free PythonAnywhere web app: CPU-second and disk
+  quotas apply; no off-site backups beyond that host.

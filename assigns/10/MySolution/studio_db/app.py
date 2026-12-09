@@ -23,6 +23,7 @@ from .service import DatabaseService
 from .store import SqliteStore, etag
 
 STATIC_DIR = Path(__file__).resolve().parents[1] / "static"
+ASSIGN07_ROOT = Path(__file__).resolve().parents[3] / "07" / "MySolution"
 JSON_CHARSETS = {"utf-8", "utf8"}
 UNSAFE = frozenset({"POST", "PUT", "PATCH", "DELETE"})
 HTTP_ERROR_MESSAGES = {
@@ -31,6 +32,35 @@ HTTP_ERROR_MESSAGES = {
     413: ("invalid_request", "request body too large"),
     415: ("invalid_request", "unsupported media type"),
 }
+
+
+def _mount_embedded_lambda_rpc(app: Flask) -> None:
+    """Serve Assign07 JSON-RPC at POST /rpc inside this Flask process."""
+    import sys
+
+    root = str(ASSIGN07_ROOT.resolve())
+    if root not in sys.path:
+        sys.path.insert(0, root)
+    from lambda_rpc.jsonrpc import Dispatcher  # type: ignore
+    from lambda_rpc.service import LambdaService  # type: ignore
+
+    service = LambdaService()
+    dispatcher = Dispatcher(service.methods(), service.limits)
+    app.extensions["studio.lambda_dispatcher"] = dispatcher
+
+    @app.post("/rpc")
+    def embedded_lambda_rpc():
+        charset = request.mimetype_params.get("charset", "utf-8").lower()
+        if request.mimetype != "application/json" or charset not in JSON_CHARSETS:
+            return Response(
+                "POST /rpc requires Content-Type: application/json\n",
+                status=415,
+                mimetype="text/plain",
+            )
+        answer = dispatcher.handle_body(request.get_data(cache=False))
+        if answer is None:
+            return Response(status=204)
+        return Response(json.dumps(answer), status=200, mimetype="application/json")
 
 
 def create_app(config: AppConfig | None = None, database: Database | None = None) -> Flask:
@@ -77,12 +107,17 @@ def create_app(config: AppConfig | None = None, database: Database | None = None
     def static_file(name: str):
         return send_from_directory(STATIC_DIR, name)
 
-    # Optional same-origin reverse proxy to Assign07 LAMBDA3 (public HTTPS deploy).
-    # Local dual-port setup still uses serve_lambda.py directly; set
-    # STUDIO_LAMBDA_UPSTREAM=http://127.0.0.1:8000/rpc to enable /rpc here.
+    # Same-origin /rpc for public deploys:
+    # - STUDIO_EMBED_LAMBDA=1 mounts Assign07's JSON-RPC in this process (PythonAnywhere).
+    # - STUDIO_LAMBDA_UPSTREAM=… proxies to a separate serve_lambda.py (local tunnel).
+    # Local dual-port still uses serve_lambda.py on :8000 when neither is set.
+    embed_lambda = os.environ.get("STUDIO_EMBED_LAMBDA", "").strip() in {"1", "true", "yes"}
     lambda_upstream = (os.environ.get("STUDIO_LAMBDA_UPSTREAM") or "").strip()
+    has_same_origin_rpc = embed_lambda or bool(lambda_upstream)
 
-    if lambda_upstream:
+    if embed_lambda:
+        _mount_embedded_lambda_rpc(app)
+    elif lambda_upstream:
 
         @app.route("/rpc", methods=["POST", "OPTIONS"])
         def proxy_lambda_rpc():
@@ -120,7 +155,7 @@ def create_app(config: AppConfig | None = None, database: Database | None = None
     @app.get("/api/v1/client-config")
     def client_config():
         """Public, non-secret UI hints (e.g. default LAMBDA RPC URL)."""
-        default_rpc = "/rpc" if lambda_upstream else "http://127.0.0.1:8000/rpc"
+        default_rpc = "/rpc" if has_same_origin_rpc else "http://127.0.0.1:8000/rpc"
         return jsonify(
             {
                 "lambda_rpc_url": default_rpc,
