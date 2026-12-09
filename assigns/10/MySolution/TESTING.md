@@ -1,6 +1,6 @@
-# Testing notes for Assignment 10
+# Testing — Assignment 10
 
-## Command
+## How to run
 
 From `assigns/10`:
 
@@ -8,28 +8,23 @@ From `assigns/10`:
 MySolution\.venv\Scripts\python -m unittest discover -s MySolution/tests -v
 ```
 
-## Observed result
+Last full run: **41 OK** in about 15 s (Dec 7, 2026; Windows 11, Python 3.14.0,
+Flask 3.1.3, argon2-cffi 25.1.0, Node v24.12.0). Also fine under
+`-W error::ResourceWarning`. Nothing skipped on this machine. Without Node,
+`LiveStudioFlowTests` skips and the other 40 still run.
 
-**41 tests, all OK**, in 14.8 s on December 7, 2026 (Windows 11, Python 3.14.0,
-Flask 3.1.3, argon2-cffi 25.1.0, Node v24.12.0). The run also passed with
-`-W error::ResourceWarning`, so no file, socket, or database handle is leaked.
-Every test was run; none are skipped on this machine. Without Node,
-`LiveStudioFlowTests` skips itself and the other 40 still run.
+## What’s covered
 
-## Test strategy and layers
-
-| Layer | What runs | Files |
+| Layer | Approach | Files |
 | --- | --- | --- |
-| HTTP + auth | Flask test client against a fresh SQLite file per test; real Argon2id, real sessions and CSRF | `test_auth.py`, `test_hardening.py` |
-| Authorization + Assign09 semantics | Two real accounts per test; every library route | `test_library.py` |
-| Contract | Every Flask route ↔ `schema/openapi.yaml`; real responses validated with JSON Schema | `test_contract.py` |
-| Persistence + recovery | Reopen the database, kill a real process mid-transaction, back up and restore | `test_durability.py`, `test_hardening.py` |
-| Logs | Real `werkzeug` server with access logging captured during a full auth flow | `test_hardening.py` |
-| End to end | Live studio server + live Assign07 LAMBDA3 server on local ports, driven by the real browser modules `static/auth.js` and `static/storage.js` under Node | `test_integration.py`, `studio_flow.mjs` |
+| HTTP + auth | Flask test client, fresh SQLite per test; real Argon2 / sessions / CSRF | `test_auth.py`, `test_hardening.py` |
+| Ownership + Assign09 | Two accounts; every library route | `test_library.py` |
+| Contract | Routes ↔ `openapi.yaml`; responses checked with JSON Schema | `test_contract.py` |
+| Durability | Reopen DB, kill a process mid-txn, backup/restore | `test_durability.py`, `test_hardening.py` |
+| Logs | Real werkzeug server; scan logs for secrets | `test_hardening.py` |
+| End to end | Live studio + LAMBDA3; drives real `auth.js` / `storage.js` under Node | `test_integration.py`, `studio_flow.mjs` |
 
-Nothing in the successful paths is mocked. Password verification is real
-Argon2id, sessions and CSRF are the production code, and LAMBDA3 runs in its
-real worker process.
+Success paths aren’t mocked. LAMBDA3 runs in its real worker.
 
 ## Brief items → tests
 
@@ -48,7 +43,7 @@ real worker process.
 | 11 | Studio flow: register, sign in, save/reload, collection with value + error cases run on real LAMBDA3, unsaved edits kept across an auth failure | `test_studio_flow_end_to_end`, `test_authenticated_collection_run_against_lambda3`, `test_failed_save_after_logout_leaves_server_copy`, `test_reauth_form_is_inline`, `test_studio_pages_and_static_adapters_exist` | OK |
 | — | API contract matches implementation | `test_every_flask_route_is_documented_and_vice_versa`, `test_auth_responses_validate_against_openapi`, `test_library_responses_validate_against_openapi` | OK |
 
-## What the representative tests demonstrate
+## A few tests worth calling out
 
 **`test_studio_flow_end_to_end` (item 11).** Starts the studio and LAMBDA3 on
 real ports and runs `tests/studio_flow.mjs` under Node. That script imports the
@@ -117,21 +112,20 @@ the real function still runs. None of these helpers are used by `serve.py`.
 | Backup CLI | `backup`, `verify`, `verify` on a junk file, `restore`, `integrity` on a temp data dir | Backup validated; junk file rejected with exit 1; restore kept a `pre-restore-*.db` copy; `integrity` printed `ok` |
 | LAMBDA3 trace | `tools/lambda3_trace.py` (default program, `"1 + true"`, `"if then"`) | `42 : sint`; `TypeCheckError: +: expected bool, got sint` (-32011); `LambdaSyntaxError line 1 col 4` (-32010) |
 
-## Manual studio check (before recording)
+## Manual click-through
 
 1. Start `serve.py` and `serve_lambda.py`; open `http://127.0.0.1:8001/register`.
-2. Register, sign in, save a program, reload the page, edit and save again.
-3. Create a collection with a value case and a syntax-error case, then **Run collection**.
-4. Edit the program without saving, sign out in a second tab, and press
-   **Save program** in the first tab. The inline sign-in form appears with
-   the draft still in place. Sign in there, then save again.
+2. Register, sign in, save a program, reload, edit, save again.
+3. Make a collection with a value case and a syntax-error case, then Run collection.
+4. Edit without saving, sign out in another tab, hit Save in the first — inline
+   sign-in should show up with the draft still there; sign in and save.
 
-## Bonus: public HTTPS deployment checks
+## Bonus: public HTTPS checks
 
-Host: **PythonAnywhere** at
+Host:
 [https://anaysharma.pythonanywhere.com](https://anaysharma.pythonanywhere.com)
-(`PYTHONANYWHERE.md`). External HTTPS checks were run from outside the host
-against that origin on 2026-12-09. No credentials are recorded.
+(see `PYTHONANYWHERE.md`). Checked from outside the host on 2026-12-09. No
+passwords recorded here.
 
 | Check | Result |
 | --- | --- |

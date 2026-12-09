@@ -1,17 +1,15 @@
 # LAMBDA-studio API (Assign10)
 
-Version **1.0**. Extends the Assign09 library API with application-managed
-password accounts, HttpOnly cookie sessions, CSRF protection, per-account
-ownership, and durable SQLite storage. The machine-readable contract is
-`schema/openapi.yaml` (OpenAPI 3.1); `tests/test_contract.py` checks that every
-Flask route is documented there (and vice versa) and that real responses
-validate against it.
+Version 1.0. Assign09 library API plus app-managed accounts, cookie sessions,
+CSRF, per-user ownership, and SQLite. Machine-readable copy:
+`schema/openapi.yaml`. `tests/test_contract.py` checks the routes match and that
+real responses validate.
 
-Base URL (local): `http://127.0.0.1:8001/api/v1`. All paths below are relative
-to it unless they start with `/rpc` or a page path.
+Local base: `http://127.0.0.1:8001/api/v1`. Paths below are relative to that
+unless they start with `/rpc` or a page path.
 
-Every example in this file was captured from the running application; IDs and
-tokens are shortened with `…`, and passwords are shown only as `<password>`.
+Examples were taken from a running app. IDs/tokens are shortened with `…`;
+passwords show up only as `<password>`.
 
 ## 1. Transport, cookies, and CSRF
 

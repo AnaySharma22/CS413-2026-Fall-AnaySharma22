@@ -1,8 +1,8 @@
 # Project explanation — Assign10
 
-This report supports the final-project walkthrough. Every behavior claimed here
-is backed by a test (`TESTING.md`), a captured request/response (`API.md`), or
-the output of a tool in `tools/`. Numbers are from runs on December 7, 2026.
+Walkthrough notes for the final. Claims here line up with tests in
+`TESTING.md`, examples in `API.md`, or output from `tools/`. Timing numbers are
+from Dec 7, 2026 on my machine.
 
 ## 1. Architecture and design
 
@@ -28,40 +28,31 @@ Flask  studio_db/app.py (:8001)                           | JSON-RPC from storag
 SQLite data/studio.db  (WAL, synchronous=FULL, foreign_keys=ON)
 ```
 
-**Responsibilities and boundaries.**
+**Who does what.**
 
-- The browser never creates or sees an owner ID or session secret. `app.js`
-  holds UI state only, and every request goes through `auth.js` or
-  `storage.js`.
-- The auth layer owns credentials, sessions, and CSRF. Routes call it but never
-  look at verifiers or token hashes themselves.
-- Library code receives one value from auth, the verified `account_id`, and
-  `store.py` puts it in every `WHERE owner_id = ?`.
-- The library never runs LAMBDA, and LAMBDA3 never touches the database. The
-  only bridge between them is the studio page, which reads saved cases and
-  sends their source to `/rpc`.
+- Browser never invents an owner ID or reads the session cookie. `app.js` is UI
+  state; requests go through `auth.js` / `storage.js`.
+- Auth owns passwords, sessions, CSRF. Routes don’t touch verifiers or token
+  hashes directly.
+- Library code only gets the verified `account_id`; `store.py` always filters
+  `WHERE owner_id = ?`.
+- Library never runs LAMBDA, and LAMBDA3 never opens the DB. The studio page is
+  the bridge: it reads saved cases and posts source to `/rpc`.
 
-**Trace: "Save program".** `app.js` calls `storage.updateProgram(id, form, etag)`.
-The request is `PUT /api/v1/programs/<id>` with the session cookie, which the
-browser attaches automatically, plus `If-Match`, `X-CSRF-Token`, and `Origin`.
-On the server, `_require_session()` hashes the cookie and looks up `sessions`.
-It checks revoked, idle, and absolute expiry, then slides the idle expiry.
-`_require_mutation(session)` checks `Origin` against the exact allowed origins,
-then checks that the CSRF row's `session_hash` equals this session's hash.
-`DatabaseService.update_program(account_id, …)` validates the body, and
-`SqliteStore` runs one `BEGIN IMMEDIATE` transaction: it finds the row with
-`id = ? AND owner_id = ?` (else 404), compares the revision (else 409), checks
-uniqueness, then runs `UPDATE … revision = revision + 1` and `COMMIT`. Only then
-does Flask send `200` with `ETag: "2"`.
+**Save program.** `app.js` → `storage.updateProgram` →
+`PUT /api/v1/programs/<id>` with cookie + `If-Match` + `X-CSRF-Token` +
+`Origin`. Server hashes the cookie, checks the session (revoked / idle /
+absolute), slides idle expiry, checks Origin and that the CSRF row matches this
+session, validates the body, then one `BEGIN IMMEDIATE` transaction: find by
+`id` + `owner_id` (else 404), check revision (else 409), uniqueness, update,
+`COMMIT`, then `200` with the new ETag.
 
-**Trace: "Run collection".** `runCollection()` deep-copies the collection's
-cases (`structuredClone`) before the first call. For each copy, it posts
-`lambda.interpret` (value cases) or `lambda.typecheck` (error cases) to the RPC
-URL from `/api/v1/client-config`. It compares the result to `expected` and
-reports the outcome with the case ID and the captured source. Editing a case
-during a run cannot change what is reported.
+**Run collection.** `runCollection()` clones the cases first. Each copy goes to
+`lambda.interpret` or `lambda.typecheck` using the RPC URL from
+`/api/v1/client-config`. Results are tied to that copy’s case id and source, so
+editing mid-run doesn’t change the report.
 
-**Design choices and tradeoffs.**
+**Tradeoffs.**
 
 | Choice | Why | Cost |
 | --- | --- | --- |
@@ -420,27 +411,14 @@ untrusted code in the process that holds password verifiers and every user's
 data would put both at risk. Execution stays in Assign07's killable worker,
 which has no database access.
 
-**Test strategy.** Five layers, 41 tests, all run and passing:
+**Tests.** 41 tests across auth, ownership, OpenAPI contract, reopen /
+process-kill / backup, and a live end-to-end run that drives the real
+`auth.js` / `storage.js` against real LAMBDA3. Details in `TESTING.md`. Success
+paths aren’t mocked (one test spies on Argon2 only to count calls). I also
+clicked through the UI by hand; the Node test exercises the JS modules, not the
+DOM. Public HTTPS checks (including phone on cellular) are in `TESTING.md`.
 
-1. HTTP and auth tests on a real temporary SQLite file.
-2. Authorization tests with two real accounts across every route.
-3. Contract tests comparing the code with `openapi.yaml`.
-4. Persistence tests: reopen, a real process kill, and backup/restore.
-5. End to end: live servers plus the real browser modules under Node, and real
-   LAMBDA3.
-
-Representative tests and what they demonstrate are explained in `TESTING.md`.
-Nothing in a success path is mocked. One test uses a spy to count Argon2 calls,
-but the real function still runs.
-
-**What has not been checked yet.**
-
-- The bonus checks from a different device on a different network (phone on
-  cellular) must be done by hand after the deployment is relaunched.
-- Clicking through the actual browser UI is a manual step. The automated
-  end-to-end test drives the same JS modules the page uses, not the DOM.
-
-**What could go wrong without each control.**
+**If a control were missing.**
 
 | Missing control | Consequence |
 | --- | --- |
@@ -455,18 +433,14 @@ but the real function still runs.
 | LAMBDA3 type check before evaluation | Ill-typed programs crash at runtime instead of giving a clear `-32011` |
 | Worker process + deadline | One infinite loop hangs the RPC service for everyone |
 
-**Limitations.**
+**Limits.**
 
-- No email verification, password reset, account recovery, MFA, or account
-  deletion; no identity proofing.
-- Single process and single host, and backups are local only.
-- Users behind one NAT share a throttle key.
-- The public deployment is a free PythonAnywhere web app (CPU-second quotas; no off-site monitoring).
+- No email verify, reset, recovery, MFA, or account deletion.
+- One process / host; backups stay on that machine.
+- Same NAT ⇒ shared throttle key.
+- Public site is free PythonAnywhere (CPU limits; nothing off-site).
 
-**Next improvement.** Account self-deletion: one transaction that removes the
-account's programs, collections, cases, sessions, CSRF contexts, and snapshots,
-plus a retention rule for how long backups keep a deleted account's verifier.
-It is the most important missing user-data right, and the schema's
-`ON DELETE CASCADE` foreign keys already make the database side a
-single-statement change. The real work is the CSRF-protected route,
-re-authentication before deleting, and the backup retention policy.
+**What I’d do next.** Account self-deletion — wipe that user’s library rows,
+sessions, CSRF, and snapshots in one transaction, plus a rule for how long
+backups keep the old verifier. The FKs already cascade; the work is the
+authenticated route, re-auth before delete, and backup retention.

@@ -1,14 +1,12 @@
-# Assignment 10: password-authenticated, crash-resilient LAMBDA-studio
+# Assignment 10 — password-authenticated LAMBDA-studio
 
-Final project. Extends the Assign09 LAMBDA-studio library into a multi-user
-application with application-managed accounts (no Clerk or other identity
-provider), Argon2id password verifiers, HttpOnly cookie sessions, CSRF
-protection, per-account authorization, and a durable SQLite store. Collection
-runs still execute through the real Assign07 LAMBDA3 JSON-RPC service.
+Final project. Takes the Assign09 studio library and adds app-managed accounts
+(no Clerk), Argon2id passwords, HttpOnly cookie sessions, CSRF, per-user
+ownership, and SQLite. Collections still run through the real Assign07 LAMBDA3
+JSON-RPC service.
 
-Due Sunday, December 13, 2026. The written design report is `EXPLANATION.md`;
-the API contract is `API.md` and `schema/openapi.yaml`; test evidence is
-`TESTING.md`.
+Due Sunday, December 13, 2026. Design write-up: `EXPLANATION.md`. API:
+`API.md` + `schema/openapi.yaml`. Tests: `TESTING.md`.
 
 ## Setup
 
@@ -57,9 +55,8 @@ From `assigns/10`:
 MySolution\.venv\Scripts\python -m unittest discover -s MySolution/tests -v
 ```
 
-41 tests; see `TESTING.md` for the mapping to brief items 1–11 and the
-observed results. Tests use isolated temporary databases and generated test
-accounts; no credentials are stored in the repository.
+41 tests. Mapping to brief items 1–11 is in `TESTING.md`. Each test gets its
+own temp database and throwaway accounts — nothing sensitive is in the repo.
 
 ## Tools
 
@@ -76,7 +73,7 @@ From `assigns/10/MySolution`:
 
 ## Environment
 
-No secrets are needed or read. Defaults are for loopback development.
+No secrets required. Defaults are for local loopback.
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
@@ -90,10 +87,9 @@ No secrets are needed or read. Defaults are for loopback development.
 | `STUDIO_LAMBDA_UPSTREAM` | — | e.g. `http://127.0.0.1:8000/rpc`: the studio proxies same-origin `POST /rpc` there |
 | `STUDIO_EMBED_LAMBDA` | off | `1` serves Assign07 JSON-RPC at same-origin `POST /rpc` in-process (PythonAnywhere) |
 
-**Loopback-only HTTP exception.** Local development runs over plain HTTP on
-`127.0.0.1`, so the cookie is `studio_session` without `Secure` (a browser
-would not send a `Secure` cookie over HTTP). This exception is limited to
-loopback; the public deployment always sets `STUDIO_SECURE_COOKIES=1`.
+Locally we run plain HTTP on `127.0.0.1`, so the cookie is just
+`studio_session` (no `Secure` — browsers won’t send that over HTTP). The
+public deploy always sets `STUDIO_SECURE_COOKIES=1`.
 
 Security parameters live in `studio_db/config.py`: Argon2id 19 MiB / time 2 /
 parallelism 1; session idle 30 minutes, absolute 12 hours; CSRF token lifetime
@@ -191,64 +187,47 @@ version in `meta.schema_version`; currently 2).
    └── per-user store: every library row carries owner_id
 ```
 
-## Bonus: public HTTPS deployment
+## Bonus: public HTTPS
 
-Hosted on **PythonAnywhere** (free web app) at a stable HTTPS URL. Setup
-steps: `PYTHONANYWHERE.md`.
+Running on PythonAnywhere (free web app):
+[https://anaysharma.pythonanywhere.com](https://anaysharma.pythonanywhere.com).
+Setup notes are in `PYTHONANYWHERE.md`.
 
-**Public URL:** [https://anaysharma.pythonanywhere.com](https://anaysharma.pythonanywhere.com)
+Same auth path as local (Argon2id, server sessions, session-bound CSRF + Origin,
+throttling, ownership). Cookie is `__Host-studio_session` with `Secure`.
+LAMBDA3 is embedded in the WSGI app at same-origin `POST /rpc`
+(`STUDIO_EMBED_LAMBDA=1`). DB is `/home/<user>/studio-data/studio.db` on their
+disk (not in git). Free accounts don’t get Scheduled Tasks, so backups are
+manual: `STUDIO_DATA_DIR=… tools/backup.py backup`. Reload the web app if it
+idles. Registration is open for reviewers (rate-limited, no email verify).
 
-| Item | Production behavior |
-| --- | --- |
-| Transport | HTTPS on PythonAnywhere; HSTS sent when `STUDIO_SECURE_COOKIES=1` |
-| Cookie | `__Host-studio_session; Secure; HttpOnly; SameSite=Lax; Path=/`, no `Domain` |
-| Auth controls | Same code paths as local: Argon2id, server-side sessions, session-bound CSRF + exact Origin, throttling (proxy headers trusted), per-account ownership |
-| LAMBDA3 | Embedded in the same WSGI app at same-origin `POST /rpc` (`STUDIO_EMBED_LAMBDA=1`); still runs each job in a killable worker process |
-| Durable database | `/home/<user>/studio-data/studio.db` on PythonAnywhere persistent disk (outside the git tree) |
-| Backup schedule | Manual on free PythonAnywhere (Tasks are paid): `STUDIO_DATA_DIR=… tools/backup.py backup` |
-| Restore | Stop/reload web app as needed; `tools/backup.py restore` against `STUDIO_DATA_DIR` |
-| Availability | Free web app; reload/extend on the Web tab if it idles; CPU-second limits apply |
-| Secrets | None in the repository or client bundles; `studio-data/` stays on the host |
-| Registration | Open self-registration for course reviewers; rate-limited; no email verification |
-
-Safe account creation for reviewers: open `/register`, pick a new username and
-a passphrase of at least 15 characters that you do not use anywhere else, then
-sign in at `/signin`. Do not post passwords in issues, chat, or the write-up.
-External-network checks are recorded in `TESTING.md`.
+To try it: open `/register`, pick a username and a ≥15-character passphrase you
+don’t use elsewhere, then sign in. Don’t put passwords in issues or the
+write-up. Outside-network checks are in `TESTING.md`.
 
 ## Presentation
 
-Recording follows Assign06 rules: face visible, readable slides, audible
-narration, covering every rubric topic. Slides: `final-slides.pptx` / `.pdf`
-(see `PRESENTATION.md`).
+Slides: `final-slides.pptx` / `final-slides.pdf` (Assign06-style: face on
+camera, cover the rubric topics).
 
-- Recording: [CS413 Final Project Presentation (Google Drive)](https://drive.google.com/file/d/10rq5zWPC0NYy4fpTKCq8taFo4cxZATcm/view?usp=sharing).
-  23 minutes 29 seconds, presenter's webcam in the lower-right corner.
-  Anyone with the link can view it without requesting access.
+Recording:
+[CS413 Final Project Presentation (Google Drive)](https://drive.google.com/file/d/10rq5zWPC0NYy4fpTKCq8taFo4cxZATcm/view?usp=sharing)
+(~23:29, webcam bottom-right, link is viewable without requesting access).
 
-## Documents
+## Other docs
 
-| File | Contents |
-| --- | --- |
-| `API.md` | Full REST + auth contract, limits, cursor scope, examples, errors |
-| `schema/openapi.yaml` | OpenAPI 3.1 (checked against the code by `tests/test_contract.py`) |
-| `TESTING.md` | Brief items → tests → observed results; public-deployment checks |
-| `EXPLANATION.md` | Design report, including the LAMBDA3 source-to-result trace |
-| `PRESENTATION.md` | Recording checklist and rubric coverage |
-| `PYTHONANYWHERE.md` | Public HTTPS deploy steps (bonus) |
-| `AI-TRANSCRIPT.md` | AI assistance record |
-
-Rebuild the deck with `tools/build_slides.py` (requires `python-pptx`).
+- `API.md` / `schema/openapi.yaml` — REST + auth contract
+- `TESTING.md` — brief items → tests → results; public checks
+- `EXPLANATION.md` — design write-up + LAMBDA3 trace
+- `PYTHONANYWHERE.md` — how the public deploy is set up
+- `AI-TRANSCRIPT.md` — what I used AI for
 
 ## Limitations
 
-- No email verification, password reset, account recovery, MFA, social
-  login, or account deletion. This classroom account system provides no
-  identity proofing and no production-grade recovery.
-- Single process, single SQLite file, single host. Throttle state is
-  per-process database rows. Users behind one NAT share a client key and can
-  briefly slow each other down (at most 30 s).
-- Backups contain password verifiers; access to `data/backups/` must be
-  restricted. Backups are local to the host, not off-site.
-- The public deployment is a free PythonAnywhere web app: CPU-second and disk
-  quotas apply; no off-site backups beyond that host.
+- No email verify, password reset, recovery, MFA, social login, or account
+  deletion. This is a class account system, not real identity proofing.
+- One process, one SQLite file, one host. People behind the same NAT share a
+  throttle key (at most ~30 s delay).
+- Backups still have password verifiers — treat `data/backups/` as sensitive.
+  They’re local to the host, not off-site.
+- Public host is free PythonAnywhere (CPU/disk quotas; no off-site backup).
