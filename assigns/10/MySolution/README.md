@@ -68,8 +68,6 @@ From `assigns/10/MySolution`:
 | `.venv\Scripts\python tools\backup.py verify <file>` | Validate a backup without changing anything |
 | `.venv\Scripts\python tools\backup.py integrity` | `PRAGMA integrity_check` on the live database |
 | `.venv\Scripts\python tools\backup.py restore <file>` | Validate, keep a pre-restore copy, then replace the live database (service stopped) |
-| `.venv\Scripts\python tools\bench_argon2.py` | Measure Argon2id hash/verify time for the configured work factor |
-| `.venv\Scripts\python tools\lambda3_trace.py ["source"]` | Trace a LAMBDA program through scan, parse, type check, evaluate, compile, and JSON-RPC |
 
 ## Environment
 

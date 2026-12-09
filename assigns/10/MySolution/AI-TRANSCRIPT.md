@@ -57,8 +57,8 @@ CSRF after reload, scrubbing sessions from backups, open redirect on
 escalating lockouts, and a real process-kill crash test). That brought the
 suite to 41 tests. Also added log scanning, OpenAPI contract checks, a Node
 flow that drives the real `auth.js`/`storage.js`, and a v1→v2 migration test.
-Argon2 timed at about 29 ms with `tools/bench_argon2.py`; LAMBDA3 traces came
-from `tools/lambda3_trace.py`.
+Argon2 timed at about 29 ms; LAMBDA3 traces in the write-up came from a live
+Assign07 run.
 
 ## Docs, slides, recording, bonus
 

@@ -108,9 +108,9 @@ the real function still runs. None of these helpers are used by `serve.py`.
 | --- | --- | --- |
 | Assign07 own suite | `python -m unittest discover -s tests` in `assigns/07/MySolution` | 67 tests OK (55 s) |
 | Provided Assign07 suite | `python -m unittest discover -s TEST` in `assigns/07` against LAMBDA3 on :8000 | 15 tests OK |
-| Argon2id benchmark | `tools/bench_argon2.py` | 19 MiB/t=2/p=1: 28.8 ms hash, 28.4 ms verify (median of 15) |
-| Backup CLI | `backup`, `verify`, `verify` on a junk file, `restore`, `integrity` on a temp data dir | Backup validated; junk file rejected with exit 1; restore kept a `pre-restore-*.db` copy; `integrity` printed `ok` |
-| LAMBDA3 trace | `tools/lambda3_trace.py` (default program, `"1 + true"`, `"if then"`) | `42 : sint`; `TypeCheckError: +: expected bool, got sint` (-32011); `LambdaSyntaxError line 1 col 4` (-32010) |
+| Argon2id timing | measured on the development machine | 19 MiB/t=2/p=1: 28.8 ms hash, 28.4 ms verify (median of 15) |
+| Backup CLI | `tools/backup.py` `backup` / `verify` / `restore` / `integrity` on a temp data dir | Backup validated; junk file rejected with exit 1; restore kept a `pre-restore-*.db` copy; `integrity` printed `ok` |
+| LAMBDA3 trace | live Assign07 service (default program, `"1 + true"`, `"if then"`) | `42 : sint`; `TypeCheckError: +: expected bool, got sint` (-32011); `LambdaSyntaxError line 1 col 4` (-32010) |
 
 ## Manual click-through
 

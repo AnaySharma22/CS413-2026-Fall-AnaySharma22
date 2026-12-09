@@ -87,7 +87,7 @@ State-changing operations never use `GET`.
 | Composition | No composition rules; spaces, punctuation, and any Unicode accepted; paste and password managers work (`autocomplete` attributes set) |
 | Blocklist | Common and context-specific passwords (`studio_db/config.py` `PASSWORD_BLOCKLIST`), compared case-insensitively → `400` with an actionable message |
 | Hash | Argon2id via `argon2-cffi`: 19 MiB memory, time cost 2, parallelism 1, 16-byte salt, 32-byte hash. Parameters are encoded in each verifier, and `check_needs_rehash` upgrades verifiers after a successful login. |
-| Measured cost | ~29 ms per hash or verify on the development machine (`tools/bench_argon2.py`, median of 15) |
+| Measured cost | ~29 ms per hash or verify on the development machine (median of 15) |
 | Verification | `PasswordHasher.verify`; any malformed or unsupported verifier fails closed with the generic `401` |
 | Oversized sign-in input | A non-string or >256-code-point password is rejected before any hashing, with the same generic `401` |
 

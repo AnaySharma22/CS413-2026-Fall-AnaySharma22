@@ -7,8 +7,8 @@ from pathlib import Path
 
 API_VERSION = "1.0"
 
-# Argon2id at the brief's minimum: 19 MiB, 2 iterations, 1 lane. tools/bench_argon2.py
-# measured ~29 ms per hash on the development machine; raise only after re-benchmarking.
+# Argon2id at the brief's minimum: 19 MiB, 2 iterations, 1 lane.
+# Measured ~29 ms hash/verify on the development machine; raise only after re-timing.
 ARGON2_TIME_COST = 2
 ARGON2_MEMORY_COST_KIB = 19_456  # 19 MiB
 ARGON2_PARALLELISM = 1

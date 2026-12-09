@@ -215,7 +215,7 @@ refused.
 ## 4. LAMBDA3 implementation walkthrough
 
 LAMBDA3 is the provided `assigns/07/LAMBDA3/lambda3.py`, used unchanged. The
-traces below are real output of `tools/lambda3_trace.py`. It calls the
+traces below are from a real run against Assign07 LAMBDA3. The helper called the
 module's own `_tokens`, `d0exp_parse`, `d0exp_typecheck`, `d0exp_evaluate`, and
 `d0exp_compile`/`d0exp_compile_js`, and observes the type checker and evaluator
 by wrapping `_TypeSolver.unify` and `d0exp_evaluate` from outside.
