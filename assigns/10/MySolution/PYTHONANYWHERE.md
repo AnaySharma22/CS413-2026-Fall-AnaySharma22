@@ -4,9 +4,6 @@ Free account → `https://<username>.pythonanywhere.com` with HTTPS, persistent
 SQLite under `/home/<username>/studio-data/`, and Assign07 LAMBDA3 mounted at
 same-origin `POST /rpc` (`STUDIO_EMBED_LAMBDA=1`).
 
-Create the account **before 2026-01-15** if you want the free daily scheduled
-task (grandfathered on older free accounts).
-
 ## What you do (about 10 minutes)
 
 ### 1. Create the account
@@ -60,18 +57,18 @@ Replace `<username>` with your PythonAnywhere username in every place.
 
 Click **Reload**.
 
-### 4. Daily backup
+### 4. Backup (manual on free accounts)
 
-**If** the Tasks tab lets you add a daily job (free accounts created before
-2026-01-15):
+Scheduled Tasks are a **paid** feature on current free accounts. Take a scrubbed
+backup from a Bash console when you want one:
 
-```text
-/home/<username>/.virtualenvs/studio/bin/python /home/<username>/CS413-2026-Fall-AnaySharma22/assigns/10/MySolution/tools/pa_daily_backup.py
+```bash
+/home/<username>/.virtualenvs/studio/bin/python \
+  /home/<username>/CS413-2026-Fall-AnaySharma22/assigns/10/MySolution/tools/pa_daily_backup.py
 ```
 
-Otherwise use [cron-job.org](https://cron-job.org) once a day against a tiny
-authenticated backup route is *not* set up — prefer the Tasks tab, or run the
-script by hand from a Bash console during the review week.
+That writes under `~/studio-data/backups/` and keeps the newest 14. The live
+database itself already sits on PythonAnywhere persistent disk.
 
 ### 5. Smoke check
 

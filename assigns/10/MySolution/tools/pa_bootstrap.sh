@@ -87,6 +87,5 @@ echo "  5. WSGI file: replace contents with a single import of ${SOLUTION}/wsgi.
 echo "     (see assigns/10/MySolution/deploy/pythonanywhere.md)"
 echo "  6. Reload the web app"
 echo "  7. Open https://${USER_NAME}.pythonanywhere.com/"
-echo "  8. Tasks tab (if available): schedule"
+echo "  8. Backups (Tasks are paid on free accounts): run manually when needed:"
 echo "       ${VENV_PY} ${SOLUTION}/tools/pa_daily_backup.py"
-echo "     once per day."

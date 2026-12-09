@@ -206,7 +206,7 @@ steps: `PYTHONANYWHERE.md`. Bootstrap: `tools/pa_bootstrap.sh`.
 | Auth controls | Same code paths as local: Argon2id, server-side sessions, session-bound CSRF + exact Origin, throttling (proxy headers trusted), per-account ownership |
 | LAMBDA3 | Embedded in the same WSGI app at same-origin `POST /rpc` (`STUDIO_EMBED_LAMBDA=1`); still runs each job in a killable worker process |
 | Durable database | `/home/<user>/studio-data/studio.db` on PythonAnywhere persistent disk (outside the git tree) |
-| Backup schedule | Daily via Tasks tab / `tools/pa_daily_backup.py` (keeps 14); same scrubbing as local backups |
+| Backup schedule | Manual on free PythonAnywhere (Tasks are paid): run `tools/pa_daily_backup.py` from a Bash console; keeps 14 scrubbed copies under `studio-data/backups/` |
 | Restore | Stop/reload web app as needed; `tools/backup.py restore` against `STUDIO_DATA_DIR` |
 | Availability | Free web app; reload/extend on the Web tab if it idles; CPU-second limits apply |
 | Secrets | None in the repository or client bundles; `studio-data/` stays on the host |

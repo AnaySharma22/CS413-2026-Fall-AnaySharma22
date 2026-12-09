@@ -386,7 +386,7 @@ def build():
             "Out of scope: email verify, password reset, MFA, account deletion",
             "Single process, single host; backups local; shared NAT = shared throttle",
             "Backups keep verifiers (restrict access) but no sessions or tokens",
-            "Bonus: public HTTPS host, Secure cookie, HSTS, persistent DB + daily backup",
+            "Bonus: public HTTPS host, Secure cookie, HSTS, persistent DB + backup tool",
             "Next: atomic account self-deletion + backup retention policy",
             "Without CSRF / owner filter / transactions → forged deletes, data leaks, torn writes",
         ],
