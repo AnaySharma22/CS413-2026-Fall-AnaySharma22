@@ -146,5 +146,5 @@ No credentials are recorded.
 | Real LAMBDA3 over public `/rpc`: value `42`, `-32010`, `-32011` | OK |
 | HSTS header | OK |
 | Cross-account get → 404 | OK |
-| Saved program remains after a Web-tab Reload | pending (click Reload, then re-check) |
-| Different device on a different network (phone on cellular): register, sign in, save, reload | pending (manual) |
+| Saved program remains after a Web-tab Reload | OK (2026-12-09; program still listed after Reload + sign-in) |
+| Different device on a different network (phone on cellular): register, sign in, save, reload | OK (2026-12-09; saw saved program `double-demo` off Wi‑Fi) |
