@@ -1,0 +1,121 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LAMBDA-studio</title>
+  <link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+  <main class="layout">
+    <header class="hero">
+      <p class="brand">LAMBDA-studio</p>
+      <h1>Your programs and test collections</h1>
+      <p class="lede">
+        Records are stored in SQLite per account and survive service restarts.
+        Passwords and sessions are managed by this application. Collection runs
+        still call Assign07 LAMBDA3.
+      </p>
+      <p id="lifetime" class="banner">Library data is durable. Sessions expire after idle or absolute timeout and are cleared on sign-out.</p>
+      <div class="account-bar">
+        <span id="whoami" class="meta">Checking session…</span>
+        <button type="button" id="sign-out">Sign out</button>
+        <a class="button" href="/">Home</a>
+      </div>
+    </header>
+
+    <p id="error" class="error" role="alert" hidden></p>
+    <form id="signin-prompt" class="signin-prompt panel" hidden>
+      <p>
+        Your session expired or is missing. Unsaved edits are still in the form.
+        Sign in again here to continue without leaving the page.
+      </p>
+      <div class="row">
+        <label class="field">Username
+          <input id="reauth-username" autocomplete="username" required>
+        </label>
+        <label class="field">Password
+          <input id="reauth-password" type="password" autocomplete="current-password" required>
+        </label>
+        <button type="submit">Sign in again</button>
+      </div>
+      <p id="reauth-error" class="error" role="alert" hidden></p>
+    </form>
+
+    <section class="grid">
+      <section class="panel" aria-labelledby="programs-title">
+        <h2 id="programs-title">Programs</h2>
+        <div class="row">
+          <button type="button" id="program-new">New program</button>
+          <button type="button" id="program-reload-list">Refresh list</button>
+        </div>
+        <ul id="program-list" class="list"></ul>
+        <label class="field">Name <input id="program-name"></label>
+        <label class="field">Description <input id="program-description"></label>
+        <label class="field">Source
+          <textarea id="program-source" rows="8" spellcheck="false"></textarea>
+        </label>
+        <p id="program-meta" class="meta">No program open.</p>
+        <p id="program-dirty" class="dirty" hidden>Unsaved edits</p>
+        <div class="row">
+          <button type="button" id="program-save">Save program</button>
+          <button type="button" id="program-delete">Delete program</button>
+          <button type="button" id="program-reload" hidden>Reload server copy</button>
+        </div>
+      </section>
+
+      <section class="panel" aria-labelledby="collections-title">
+        <h2 id="collections-title">Test collections</h2>
+        <div class="row">
+          <button type="button" id="collection-new">New collection</button>
+          <button type="button" id="collection-reload-list">Refresh list</button>
+        </div>
+        <ul id="collection-list" class="list"></ul>
+        <label class="field">Collection name <input id="collection-name"></label>
+        <label class="field">Description <input id="collection-description"></label>
+        <p id="collection-meta" class="meta">No collection open.</p>
+        <p id="collection-dirty" class="dirty" hidden>Unsaved collection edits</p>
+        <div class="row">
+          <button type="button" id="collection-save">Save collection</button>
+          <button type="button" id="collection-delete">Delete collection</button>
+          <button type="button" id="collection-reload" hidden>Reload from service</button>
+        </div>
+
+        <h3>Cases</h3>
+        <ul id="case-list" class="list"></ul>
+        <label class="field">Case name <input id="case-name"></label>
+        <label class="field">Case source
+          <textarea id="case-source" rows="4" spellcheck="false"></textarea>
+        </label>
+        <label class="field">Expected
+          <select id="case-expected-kind">
+            <option value="value">value</option>
+            <option value="syntax">error: syntax</option>
+            <option value="type">error: type</option>
+          </select>
+        </label>
+        <label class="field">Expected value <input id="case-expected-value" placeholder="720"></label>
+        <label class="field">Case description <input id="case-description"></label>
+        <p id="case-dirty" class="dirty" hidden>Unsaved case edits</p>
+        <div class="row">
+          <button type="button" id="case-add">Add case</button>
+          <button type="button" id="case-update">Update case</button>
+          <button type="button" id="case-delete">Delete case</button>
+          <button type="button" id="case-clear">Clear form</button>
+        </div>
+
+        <h3>Run</h3>
+        <label class="field">LAMBDA3 RPC URL
+          <input id="lambda-url" value="http://127.0.0.1:8000/rpc">
+        </label>
+        <div class="row">
+          <button type="button" id="collection-run">Run collection</button>
+        </div>
+        <p id="run-summary" class="summary" hidden></p>
+        <ol id="run-results" class="results"></ol>
+      </section>
+    </section>
+  </main>
+  <script type="module" src="/static/app.js"></script>
+</body>
+</html>

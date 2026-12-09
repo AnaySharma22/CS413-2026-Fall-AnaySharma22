@@ -1,0 +1,5 @@
+Flask>=3.0,<4
+argon2-cffi>=23,<26
+# test-only: validate responses against schema/openapi.yaml
+jsonschema>=4,<5
+PyYAML>=6,<7

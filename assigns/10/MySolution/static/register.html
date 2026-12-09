@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Register — LAMBDA-studio</title>
+  <link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+  <main class="layout narrow">
+    <header class="hero">
+      <p class="brand">LAMBDA-studio</p>
+      <h1>Create account</h1>
+      <p class="lede">
+        Usernames are 3–32 characters (letters, digits, _ or -). Passwords need
+        at least 15 characters. Registration never reveals whether a username
+        is already taken.
+      </p>
+    </header>
+    <form id="form" class="panel auth-panel">
+      <label class="field">Username <input id="username" name="username" autocomplete="username" required></label>
+      <label class="field">Password
+        <input id="password" name="password" type="password" autocomplete="new-password" required>
+      </label>
+      <p class="meta">Paste and password managers are supported. No composition rules.</p>
+      <div class="row">
+        <button type="submit">Register</button>
+        <a class="button" href="/signin">Sign in</a>
+      </div>
+      <p id="message" class="meta" hidden></p>
+      <p id="error" class="error" role="alert" hidden></p>
+    </form>
+  </main>
+  <script type="module">
+    import { createAuthAdapter } from "/static/auth.js";
+    const auth = createAuthAdapter();
+    const error = document.getElementById("error");
+    const message = document.getElementById("message");
+    document.getElementById("form").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      error.hidden = true;
+      message.hidden = true;
+      try {
+        const body = await auth.register(
+          document.getElementById("username").value,
+          document.getElementById("password").value
+        );
+        message.hidden = false;
+        message.textContent = body.message;
+      } catch (err) {
+        error.hidden = false;
+        error.textContent = err.message;
+      }
+    });
+  </script>
+</body>
+</html>
