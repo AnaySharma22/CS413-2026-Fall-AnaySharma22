@@ -35,16 +35,37 @@ HTTP_ERROR_MESSAGES = {
 
 
 def _mount_embedded_lambda_rpc(app: Flask) -> None:
-    """Serve Assign07 JSON-RPC at POST /rpc inside this Flask process."""
+    """Serve Assign07 JSON-RPC at POST /rpc inside this Flask process.
+
+    Uses an in-process runner instead of multiprocessing. On PythonAnywhere's
+    free single-worker host, spawning worker processes can stall the response
+    and freeze the whole site.
+    """
     import sys
 
     root = str(ASSIGN07_ROOT.resolve())
     if root not in sys.path:
         sys.path.insert(0, root)
+    from lambda_rpc import lambda3_bridge  # type: ignore
+    from lambda_rpc.config import Limits as LambdaLimits  # type: ignore
     from lambda_rpc.jsonrpc import Dispatcher  # type: ignore
     from lambda_rpc.service import LambdaService  # type: ignore
+    from lambda_rpc.worker import execute  # type: ignore
 
-    service = LambdaService()
+    class InProcessRunner:
+        def __init__(self, limits):
+            self.limits = limits
+            self._lambda3 = None
+
+        def run(self, job):
+            if self._lambda3 is None:
+                self._lambda3 = lambda3_bridge.load()
+            sys.set_int_max_str_digits(0)
+            sys.setrecursionlimit(self.limits.recursion_limit)
+            return execute(self._lambda3, job, self.limits)
+
+    limits = LambdaLimits()
+    service = LambdaService(runner=InProcessRunner(limits), limits=limits)
     dispatcher = Dispatcher(service.methods(), service.limits)
     app.extensions["studio.lambda_dispatcher"] = dispatcher
 
