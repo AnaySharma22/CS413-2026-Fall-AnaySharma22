@@ -6,7 +6,8 @@
 #
 # If the repo is not cloned yet, this script clones it.
 
-set -euo pipefail
+set -eo pipefail
+# Note: do not enable nounset (-u). virtualenvwrapper references unset ZSH_VERSION.
 
 USER_NAME="${USER:?}"
 REPO_URL="${REPO_URL:-https://github.com/AnaySharma22/CS413-2026-Fall-AnaySharma22.git}"
@@ -42,21 +43,23 @@ if [[ -z "${PYBIN}" ]]; then
 fi
 echo "==> python ${PYBIN}"
 
-# virtualenvwrapper is available on PythonAnywhere Bash consoles.
-if [[ ! -d "${HOME}/.virtualenvs/${VENV_NAME}" ]]; then
+VENV_DIR="${HOME}/.virtualenvs/${VENV_NAME}"
+VENV_PY="${VENV_DIR}/bin/python"
+VENV_PIP="${VENV_DIR}/bin/pip"
+
+# Prefer plain virtualenv so we do not depend on virtualenvwrapper + nounset.
+if [[ ! -x "${VENV_PY}" ]]; then
   echo "==> creating virtualenv ${VENV_NAME}"
-  # shellcheck disable=SC1091
-  source /usr/local/bin/virtualenvwrapper.sh || true
-  mkvirtualenv --python="${PYBIN}" "${VENV_NAME}"
+  mkdir -p "${HOME}/.virtualenvs"
+  if command -v virtualenv >/dev/null 2>&1; then
+    virtualenv --python="${PYBIN}" "${VENV_DIR}"
+  else
+    "${PYBIN}" -m venv "${VENV_DIR}"
+  fi
 else
   echo "==> reusing virtualenv ${VENV_NAME}"
-  # shellcheck disable=SC1091
-  source /usr/local/bin/virtualenvwrapper.sh || true
-  workon "${VENV_NAME}" || true
 fi
 
-VENV_PY="${HOME}/.virtualenvs/${VENV_NAME}/bin/python"
-VENV_PIP="${HOME}/.virtualenvs/${VENV_NAME}/bin/pip"
 "${VENV_PIP}" install --upgrade pip
 "${VENV_PIP}" install -r "${SOLUTION}/requirements.txt"
 
