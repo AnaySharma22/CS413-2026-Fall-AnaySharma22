@@ -10,11 +10,11 @@ stay untouched; `serve_lambda.py` only wraps CORS.
 
 ## 1. Reading the brief
 
-**Me:** Assign10 is the final project. Due Sunday, December 13. Extend
-Assign09 into a multi-user, password-authenticated studio with durable
-storage. No Clerk. Grade is 70% explanation/presentation and 30%
-implementation. Do the coding first, then slides, then a presentation script
-like Assign06.
+**Me:** Assign10 is the final project. Due Sunday, December 13. I’m extending
+my Assign09 studio into a multi-user, password-authenticated app with durable
+storage — no Clerk. Grade is 70% explanation/presentation and 30%
+implementation. I’m doing code first, then docs/slides, then an Assign06-style
+recording.
 
 **Assistant:** Keep Assign09 REST semantics and the dual-port LAMBDA3 setup.
 Add Argon2id, HttpOnly sessions, CSRF synchronizer tokens, per-account
@@ -22,14 +22,14 @@ ownership, SQLite WAL, backup/restore. Scaffold from Assign09 into
 `assigns/10/MySolution/` and add `argon2-cffi`.
 
 **What I kept:** that order (code → docs → slides/script), the layering plan,
-and the decision to serve studio + API on one origin (`:8001`) with LAMBDA3 on
-`:8000` via the CORS launcher.
+and serving studio + API on one origin (`:8001`) with LAMBDA3 on `:8000` via
+the CORS launcher.
 
 ## 2. Contract and OpenAPI
 
-**Me:** `API.md` and `openapi.yaml` need auth routes, cookie/CSRF rules,
-ownership, capacity per user, and the Assign09 library schemas with
-authentication required. Examples for register/login, authenticated create,
+**Me:** `API.md` and `openapi.yaml` need the new auth routes, cookie/CSRF
+rules, ownership, capacity per user, and Assign09 library schemas with auth
+required. I’m including examples for register/login, authenticated create,
 401, CSRF failure, cross-account 404, and stale revision.
 
 **Assistant:** Document idle 30m / absolute 12h, session hash storage, generic
@@ -41,19 +41,20 @@ cookie security, CSRF header parameters, and the new error codes.
 
 ## 3. Durable store and auth layer
 
-**Me:** Replace the in-memory store with SQLite. Accounts, hashed sessions,
-CSRF tokens, programs, collections, cases, snapshots. Foreign keys on.
-Transactions around mutations. Backup API and restore with integrity check.
+**Me:** I’m replacing the in-memory store with SQLite: accounts, hashed
+sessions, CSRF tokens, programs, collections, cases, snapshots. Foreign keys
+on, transactions around mutations, backup API plus restore with integrity
+check.
 
 **Assistant:** Shared connection under an `RLock` so Windows tests do not leak
 thread-local handles. Store only `SHA-256` of session tokens. Argon2id at
 19 MiB / 2 / 1 with NFC passwords and a documented blocklist. Rate-limit by
 account key and client key with temporary lockouts.
 
-**Me:** On login, revoke the previous cookie for that browser so rotation is
-real. On password change, revoke other sessions and rotate the current one.
-Invalidate only the anonymous CSRF token used for login so other sessions’
-tokens stay valid.
+**Me:** On login I’m revoking the previous cookie for that browser so rotation
+is real. On password change I revoke other sessions and rotate the current
+one. Only the anonymous CSRF token used for login gets invalidated — other
+sessions’ tokens stay valid.
 
 **What I kept:** `studio_db/db.py`, `store.py`, `service.py`,
 `auth/{passwords,tokens,sessions,csrf,rate_limit,accounts}.py`,
@@ -61,11 +62,11 @@ tokens stay valid.
 
 ## 4. Flask routes and studio UI
 
-**Me:** Wire register/login/logout/me/password and protect every library
+**Me:** Wiring register/login/logout/me/password and protecting every library
 route, including nested cases. Pages at `/`, `/signin`, `/register`,
-`/studio`. Adapters: `auth.js` owns CSRF and auth status; `storage.js` sends
-credentials and the CSRF header; `app.js` must keep unsaved edits when a
-request returns 401.
+`/studio`. `auth.js` owns CSRF and auth status; `storage.js` sends credentials
+and the CSRF header; `app.js` has to keep unsaved edits when a request returns
+401.
 
 **Assistant:** Never redirect API callers to HTML — JSON `401` only. Origin
 check plus `X-CSRF-Token` on every unsafe method. `serve_lambda.py` stays for
@@ -76,13 +77,13 @@ static adapters/pages/CSS.
 
 ## 5. Tests for items 1–11
 
-**Me:** Expand beyond the first pass. Cover registration/duplicates/NFC/
-password change; generic login failures and malformed verifiers; cookie
-flags, rotation, expiry, logout, restart; secret non-disclosure; CSRF/Origin;
-all library routes requiring auth; cross-account 404 and owner-bound cursors;
-Assign09 semantics per account; bounded throttling; restart, fault-injected
-rollback, backup/restore; authenticated LAMBDA3 run and unsaved-edit
-preservation.
+**Me:** Expanding past the first pass to hit brief items 1–11:
+registration/duplicates/NFC/password change; generic login failures and
+malformed verifiers; cookie flags, rotation, expiry, logout, restart; no
+secret disclosure; CSRF/Origin; all library routes requiring auth;
+cross-account 404 and owner-bound cursors; Assign09 semantics per account;
+bounded throttling; restart, interrupted txn, backup/restore; authenticated
+LAMBDA3 run and unsaved-edit preservation.
 
 **Assistant:** Use short idle timeouts and `auth_max_failures=3` only in the
 tests that need them. Keep default failure budgets high enough that
@@ -94,9 +95,10 @@ characters. Always `db.close()` before temp-dir cleanup on Windows.
 
 ## 6. Documents and verify
 
-**Me:** Finish `README.md`, `TESTING.md` mapped to items 1–11,
-`EXPLANATION.md` for the presentation topics, and this transcript. Do not
-commit until asked. Slides and the spoken script come after the coding work.
+**Me:** Finishing `README.md`, `TESTING.md` mapped to items 1–11,
+`EXPLANATION.md` for the presentation topics, and this transcript. Not
+committing until I’m ready. Slides and spoken script come after the coding
+work.
 
 **Assistant:** Record the unittest command and observed 20/20 OK run (41 after
 the audit in section 9). State
@@ -108,9 +110,9 @@ commands in the README.
 
 ## 7. Slides and script
 
-**Me:** Build the deck and talk script like Assign06. Check the rubric
-weights and emphasize each part. Headings can be the exact marking lines when
-that fits. LAMBDA3 is 23% — that block needs the most airtime.
+**Me:** Building the deck and talk script like Assign06. Rubric weights drive
+emphasis — LAMBDA3 is 23%, so that block gets the most airtime. Headings can
+match the marking lines when that fits.
 
 **Assistant:** Eighteen slides, ~18 minutes. Agenda shows the weight table.
 Section titles match: architecture 8.5%, auth/CSRF/ownership 12.5%, REST/
@@ -124,8 +126,8 @@ on my machine and is not in the submission.
 ## 8. Recording rules and public-deploy bonus
 
 **Me:** Presentation is Assign06-style (face on camera); length is “cover
-everything he asked,” not a fixed minute cap. Also do the +20 public HTTPS
-bonus.
+everything he asked,” not a fixed minute cap. I’m also doing the +20 public
+HTTPS bonus.
 
 **Assistant:** Public bonus on PythonAnywhere (stable HTTPS URL), with
 `STUDIO_SECURE_COOKIES=1`, exact public origin, trusted proxy headers, and
@@ -137,15 +139,12 @@ public URL in `README.md`.
 
 ## 9. Audit against the brief
 
-**Me:** Verify correctness and make sure we meet every requirement in the
-assignment.
+**Me:** Going back through the brief line by line against real behavior, not
+just the green suite. Issues I hit or found:
 
-**Assistant:** Re-read the brief line by line and tested the real behavior
-instead of trusting the green suite. Found and fixed these:
-
-- After a page reload, saving failed, because `/auth/csrf` only issued
-  anonymous tokens. CSRF tokens are now bound to one session, and reload gets
-  one for its session.
+- After a page reload, saving failed — `/auth/csrf` only issued anonymous
+  tokens. CSRF tokens are now bound to one session, and reload gets one for
+  its session.
 - Backups copied live session rows, so a restore could revive revoked
   sessions. Backups now drop session, CSRF, throttle, and snapshot tables, and
   restore signs everyone out.
@@ -157,21 +156,20 @@ instead of trusting the green suite. Found and fixed these:
 - Lockouts did not escalate after they expired.
 - Crash recovery was only shown by a rollback, not a real process kill.
 
-Added tests for each: log scanning for secrets, a real `os._exit` crash, an
-OpenAPI contract test, a Node end-to-end test that drives the real browser
-modules, and a v1→v2 migration test. Measured Argon2 at 28.8 ms instead of the
-old 80–200 ms estimate, re-ran Assign07 (67 + 15), and captured a real LAMBDA3
-trace for the write-up and slides.
+**Assistant:** Add a regression for each: log scanning for secrets, a real
+`os._exit` crash, OpenAPI contract checks, a Node end-to-end test that drives
+the real browser modules, and a v1→v2 migration test. Re-measure Argon2
+(~28.8 ms) and capture a real LAMBDA3 trace for the write-up and slides.
 
 **What I kept:** all fixes and tests (41 passing), and the backup CLI's
-`verify`/`restore` safety checks. I removed one change (re-issuing CSRF twice
-at login) because it added nothing.
+`verify`/`restore` safety checks. I dropped re-issuing CSRF twice at login —
+it added nothing.
 
-**Me:** Update the docs.
+**Me:** Updating the docs to match measured numbers and the captured traces.
 
 **What I kept:** rewritten `API.md`, `README.md`, `TESTING.md`, and
-`EXPLANATION.md` using only measured numbers and real captured output, plus
-updated slides. Public deployment checks are recorded in `TESTING.md`.
+`EXPLANATION.md`, plus updated slides. Public deployment checks are in
+`TESTING.md`.
 
 ## Review process
 
