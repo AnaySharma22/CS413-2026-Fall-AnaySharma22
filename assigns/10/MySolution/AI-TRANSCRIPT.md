@@ -1,81 +1,182 @@
 # AI transcript
 
-I used Cursor as a coding assistant while building Assignment 10. I still
-drove the design from the brief, wrote and edited most of the code myself,
-and used the AI for scaffolding, spotting edge cases, and cleaning up
-docs once the behavior was settled. Assign07’s `lambda3.py` and TEST tree
-were left alone; I only wrapped CORS in `serve_lambda.py`.
+AI system: Cursor, in this repository.
 
-## Brief / plan
+I worked through Assignment 10 in pieces: the brief and contract, the SQLite
+store and auth layer, the Flask routes and studio adapters, the tests for
+items 1–11, and the documents. Each section is the part of the discussion that
+changed the work, followed by what I kept. Assign07 LAMBDA3 and its TEST tree
+stay untouched; `serve_lambda.py` only wraps CORS.
 
-I read Assign10 against my Assign09 work and decided to keep the same REST
-shapes and the two-process local setup (studio on `:8001`, LAMBDA3 on
-`:8000`). I ruled out Clerk and stuck to app-managed accounts, Argon2id,
-HttpOnly cookies, CSRF, and SQLite. I bounced the layering off Cursor
-(auth vs library vs store) so I wouldn’t bury ownership checks in the UI.
+## 1. Reading the brief
 
-## Contract
+**Me:** Assign10 is the final project. Due Sunday, December 13. Extend
+Assign09 into a multi-user, password-authenticated studio with durable
+storage. No Clerk. Grade is 70% explanation/presentation and 30%
+implementation. Do the coding first, then slides, then a presentation script
+like Assign06.
 
-I drafted `API.md` from the Assign09 contract and the new auth routes, then
-had Cursor help fill examples and keep `openapi.yaml` in sync. I checked
-the awkward cases myself — generic register ack, cross-account 404, stale
-`If-Match`, CSRF failure — against what the brief actually asks for.
-`POST /rpc` stays the separate Assign07 service.
+**Assistant:** Keep Assign09 REST semantics and the dual-port LAMBDA3 setup.
+Add Argon2id, HttpOnly sessions, CSRF synchronizer tokens, per-account
+ownership, SQLite WAL, backup/restore. Scaffold from Assign09 into
+`assigns/10/MySolution/` and add `argon2-cffi`.
 
-## Store and auth
+**What I kept:** that order (code → docs → slides/script), the layering plan,
+and the decision to serve studio + API on one origin (`:8001`) with LAMBDA3 on
+`:8000` via the CORS launcher.
 
-I replaced the in-memory store with SQLite and wrote the schema around
-accounts, session hashes, CSRF contexts, and the library tables with
-`owner_id` on every row. Password path is Argon2id at 19 MiB / t=2 / p=1
-after NFC; only SHA-256 of the session cookie is stored. Throttling is per
-account key and client key with short lockouts.
+## 2. Contract and OpenAPI
 
-When login rotation and password-change revocation felt wrong in manual
-testing, I fixed them (revoke the old cookie on login, revoke other
-sessions on password change, don’t wipe CSRF for every other tab). Cursor
-helped with Windows connection cleanup under an `RLock` and with the backup
-scrub so restores don’t revive sessions.
+**Me:** `API.md` and `openapi.yaml` need auth routes, cookie/CSRF rules,
+ownership, capacity per user, and the Assign09 library schemas with
+authentication required. Examples for register/login, authenticated create,
+401, CSRF failure, cross-account 404, and stale revision.
 
-## Routes and UI
+**Assistant:** Document idle 30m / absolute 12h, session hash storage, generic
+registration acknowledgements, and link Assign07 `POST /rpc` as a separate
+public service.
 
-I wired register / login / logout / me / password and made every library
-route require a session. Pages are `/`, `/signin`, `/register`, `/studio`.
-I kept CSRF in `auth.js` (memory only), put cookie + CSRF headers in
-`storage.js`, and made `app.js` hold drafts when a save returns 401. I
-insisted API 401s stay JSON — no HTML redirect for XHR.
+**What I kept:** `API.md` and a refreshed `schema/openapi.yaml` with session
+cookie security, CSRF header parameters, and the new error codes.
 
-## Tests
+## 3. Durable store and auth layer
 
-I grew the suite against brief items 1–11 as I implemented each piece, not
-as a final dump. Helpers shorten idle / throttle settings only in the tests
-that need them. On Windows I had to close DB connections before deleting
-temp dirs; that came out of real failures I hit locally.
+**Me:** Replace the in-memory store with SQLite. Accounts, hashed sessions,
+CSRF tokens, programs, collections, cases, snapshots. Foreign keys on.
+Transactions around mutations. Backup API and restore with integrity check.
 
-Going back through the brief with a fine comb, I caught more bugs myself
-and used Cursor to help write regressions: session-bound CSRF after reload,
-sessions leaking into backups, open redirect on `?next=`, full-page
-re-auth losing drafts, forged `X-Forwarded-For`, hashing oversized
-passwords, missing password-change throttle, lockouts that didn’t escalate,
-and a crash test that only faked a rollback. The suite ended at 41. I also
-added log scanning, OpenAPI contract checks, a Node flow that drives the
-real `auth.js` / `storage.js`, and a v1→v2 migration test. Argon2 came out
-around 29 ms on my machine; the LAMBDA3 traces in the write-up are from a
-live Assign07 run I captured.
+**Assistant:** Shared connection under an `RLock` so Windows tests do not leak
+thread-local handles. Store only `SHA-256` of session tokens. Argon2id at
+19 MiB / 2 / 1 with NFC passwords and a documented blocklist. Rate-limit by
+account key and client key with temporary lockouts.
 
-## Docs, slides, recording, bonus
+**Me:** On login, revoke the previous cookie for that browser so rotation is
+real. On password change, revoke other sessions and rotate the current one.
+Invalidate only the anonymous CSRF token used for login so other sessions’
+tokens stay valid.
 
-I wrote README / TESTING / EXPLANATION against what I actually measured and
-ran, and used Cursor mainly to tighten wording and keep numbers consistent.
-Slides are `final-slides.pptx` / `.pdf`. I recorded Assign06-style with the
-webcam on; the spoken cue sheet stayed on my laptop and isn’t submitted.
+**What I kept:** `studio_db/db.py`, `store.py`, `service.py`,
+`auth/{passwords,tokens,sessions,csrf,rate_limit,accounts}.py`,
+`tools/backup.py`.
 
-For the public bonus I picked PythonAnywhere, set up the web app, and kept
-`wsgi.py` + `PYTHONANYWHERE.md` for how it’s hosted. I verified from outside
-my LAN, including on my phone over cellular; results are in `TESTING.md`.
+## 4. Flask routes and studio UI
 
-## Review
+**Me:** Wire register/login/logout/me/password and protect every library
+route, including nested cases. Pages at `/`, `/signin`, `/register`,
+`/studio`. Adapters: `auth.js` owns CSRF and auth status; `storage.js` sends
+credentials and the CSRF header; `app.js` must keep unsaved edits when a
+request returns 401.
 
-Before calling it done I walked each brief auth / ownership / durability /
-studio item against a named test or a written limitation. A green Assign09
-suite wasn’t enough — I re-checked library routes for session + ownership,
-and item 11 needed a real LAMBDA3 path plus proof that drafts survive a 401.
+**Assistant:** Never redirect API callers to HTML — JSON `401` only. Origin
+check plus `X-CSRF-Token` on every unsafe method. `serve_lambda.py` stays for
+browser CORS to Assign07.
+
+**What I kept:** `studio_db/app.py`, `serve.py`, `serve_lambda.py`, and the
+static adapters/pages/CSS.
+
+## 5. Tests for items 1–11
+
+**Me:** Expand beyond the first pass. Cover registration/duplicates/NFC/
+password change; generic login failures and malformed verifiers; cookie
+flags, rotation, expiry, logout, restart; secret non-disclosure; CSRF/Origin;
+all library routes requiring auth; cross-account 404 and owner-bound cursors;
+Assign09 semantics per account; bounded throttling; restart, fault-injected
+rollback, backup/restore; authenticated LAMBDA3 run and unsaved-edit
+preservation.
+
+**Assistant:** Use short idle timeouts and `auth_max_failures=3` only in the
+tests that need them. Keep default failure budgets high enough that
+validation probes do not trip 429. Usernames must be at least three
+characters. Always `db.close()` before temp-dir cleanup on Windows.
+
+**What I kept:** `tests/support.py`, `test_auth.py`, `test_library.py`,
+`test_durability.py`, `test_integration.py`. Twenty tests, all OK.
+
+## 6. Documents and verify
+
+**Me:** Finish `README.md`, `TESTING.md` mapped to items 1–11,
+`EXPLANATION.md` for the presentation topics, and this transcript. Do not
+commit until asked. Slides and the spoken script come after the coding work.
+
+**Assistant:** Record the unittest command and observed 20/20 OK run (41 after
+the audit in section 9). State
+out-of-scope items clearly: no email verification, password reset, MFA, or
+account-deletion API.
+
+**What I kept:** those documents, with architecture diagram and recovery
+commands in the README.
+
+## 7. Slides and script
+
+**Me:** Build the deck and talk script like Assign06. Check the rubric
+weights and emphasize each part. Headings can be the exact marking lines when
+that fits. LAMBDA3 is 23% — that block needs the most airtime.
+
+**Assistant:** Eighteen slides, ~18 minutes. Agenda shows the weight table.
+Section titles match: architecture 8.5%, auth/CSRF/ownership 12.5%, REST/
+durability 10.5%, LAMBDA3 walkthrough 23% (six slides including the
+source-to-result trace), integration/tests/limits 15.5%. Spoken cue script
+kept local (not submitted).
+
+**What I kept:** `final-slides.pptx` / `.pdf`. The spoken cue script stayed
+on my machine and is not in the submission.
+
+## 8. Recording rules and public-deploy bonus
+
+**Me:** Presentation is Assign06-style (face on camera); length is “cover
+everything he asked,” not a fixed minute cap. Also do the +20 public HTTPS
+bonus.
+
+**Assistant:** Public bonus on PythonAnywhere (stable HTTPS URL), with
+`STUDIO_SECURE_COOKIES=1`, exact public origin, trusted proxy headers, and
+Assign07 LAMBDA3 embedded at same-origin `/rpc`. External checks and a
+phone-on-cellular check are recorded in `TESTING.md`.
+
+**What I kept:** `wsgi.py`, `PYTHONANYWHERE.md`, embedded `/rpc`, and the
+public URL in `README.md`.
+
+## 9. Audit against the brief
+
+**Me:** Verify correctness and make sure we meet every requirement in the
+assignment.
+
+**Assistant:** Re-read the brief line by line and tested the real behavior
+instead of trusting the green suite. Found and fixed these:
+
+- After a page reload, saving failed, because `/auth/csrf` only issued
+  anonymous tokens. CSRF tokens are now bound to one session, and reload gets
+  one for its session.
+- Backups copied live session rows, so a restore could revive revoked
+  sessions. Backups now drop session, CSRF, throttle, and snapshot tables, and
+  restore signs everyone out.
+- `signin.html?next=` was an open redirect.
+- Re-authentication navigated away and lost drafts; it is now an inline form.
+- `X-Forwarded-For` let a client pick its own throttle key.
+- Oversized passwords were hashed before being rejected.
+- Password change had no throttle.
+- Lockouts did not escalate after they expired.
+- Crash recovery was only shown by a rollback, not a real process kill.
+
+Added tests for each: log scanning for secrets, a real `os._exit` crash, an
+OpenAPI contract test, a Node end-to-end test that drives the real browser
+modules, and a v1→v2 migration test. Measured Argon2 at 28.8 ms instead of the
+old 80–200 ms estimate, re-ran Assign07 (67 + 15), and captured a real LAMBDA3
+trace for the write-up and slides.
+
+**What I kept:** all fixes and tests (41 passing), and the backup CLI's
+`verify`/`restore` safety checks. I removed one change (re-issuing CSRF twice
+at login) because it added nothing.
+
+**Me:** Update the docs.
+
+**What I kept:** rewritten `API.md`, `README.md`, `TESTING.md`, and
+`EXPLANATION.md` using only measured numbers and real captured output, plus
+updated slides. Public deployment checks are recorded in `TESTING.md`.
+
+## Review process
+
+I checked each brief authentication, ownership, durability, and studio
+requirement against a named test or a documented limitation. I did not treat
+a green Assign09 suite as sufficient: every library route was re-checked for
+session + ownership, and item 11 required a real LAMBDA3 integration path
+plus evidence that unsaved editor state survives a 401.
