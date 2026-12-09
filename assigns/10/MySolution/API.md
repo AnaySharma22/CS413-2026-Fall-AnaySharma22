@@ -105,8 +105,8 @@ locked out for more than 30 s at a time. A successful sign-in clears both keys.
 Rejected registrations (policy failures) also count toward the client key.
 
 The client key is the TCP peer address. `CF-Connecting-IP` / `X-Forwarded-For`
-are used only when `STUDIO_TRUST_PROXY=1`, which is set only for the
-Cloudflare Tunnel deployment where the studio listens on loopback.
+are used only when `STUDIO_TRUST_PROXY=1`, which is set only behind a proxy
+that overwrites those headers (for example PythonAnywhere).
 
 ## 5. Ownership, capacity, and cursors
 

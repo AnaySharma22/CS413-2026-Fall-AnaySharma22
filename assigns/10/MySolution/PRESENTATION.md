@@ -8,13 +8,8 @@ file or accessible link documented in `README.md`. Length is not a fixed
 | File | Role |
 | --- | --- |
 | `final-slides.pptx` | Slide deck (rubric-aligned titles; **no speaker notes**) |
-| `final-slides.pdf` | PDF export of the deck (when present) |
-| **`presentation-script.docx`** | **Spoken script (Word) — use this while recording** |
-| **`presentation-script.pdf`** | **Same script as PDF** |
+| `final-slides.pdf` | PDF export of the deck |
 | `tools/build_slides.py` | Rebuild the deck |
-| `tools/build_script_doc.py` | Rebuild the Word script |
-
-Script is **not** in PowerPoint notes. Open the Word/PDF script beside the deck.
 
 ## Rubric coverage (explanation 70%)
 
@@ -35,9 +30,9 @@ trace or the test evidence.
 ## Recording checklist (Assign06-style)
 
 1. Face visible (webcam corner), slides full-screen and readable, mic clear.
-2. Walk the rubric in order; use `presentation-script.docx` as the cue sheet.
-3. No live UI demo — after slide 15 go straight to slide 16 and narrate the
-   integration-test evidence. For LAMBDA3, the slides already show the real
+2. Walk the rubric in order.
+3. No live UI demo required — after slide 15 go straight to slide 16 and narrate
+   the integration-test evidence. For LAMBDA3, the slides already show the real
    `tools/lambda3_trace.py` output.
 4. Upload a playable file or put an **accessible** link in `README.md` (no
    permission request for the instructor).

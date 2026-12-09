@@ -1,8 +1,5 @@
 """Build final-slides.pptx with rubric-aligned titles (no speaker notes).
 
-Spoken script lives in presentation-script.docx / .pdf
-(see tools/build_script_doc.py), not in PowerPoint notes.
-
 Run from assigns/10/MySolution:
   .venv\\Scripts\\python tools\\build_slides.py
 """

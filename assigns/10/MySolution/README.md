@@ -73,8 +73,8 @@ From `assigns/10/MySolution`:
 | `.venv\Scripts\python tools\backup.py restore <file>` | Validate, keep a pre-restore copy, then replace the live database (service stopped) |
 | `.venv\Scripts\python tools\bench_argon2.py` | Measure Argon2id hash/verify time for the configured work factor |
 | `.venv\Scripts\python tools\lambda3_trace.py ["source"]` | Trace a LAMBDA program through scan, parse, type check, evaluate, compile, and JSON-RPC |
-| `.venv\Scripts\python tools\public_deploy.py` | Public HTTPS deployment (bonus, below) |
-| `.venv\Scripts\python tools\public_checks.py --restart-studio` | External checks against the public URL |
+| `bash tools/pa_bootstrap.sh` | On PythonAnywhere: venv + deps + smoke-import (see `PYTHONANYWHERE.md`) |
+| `.venv\Scripts\python tools\pa_daily_backup.py` | Scrubbed backup under `STUDIO_DATA_DIR/backups/` (keeps 14) |
 
 ## Environment
 
@@ -90,6 +90,7 @@ No secrets are needed or read. Defaults are for loopback development.
 | `STUDIO_SECURE_COOKIES` | off | `1` adds `Secure`, uses the `__Host-studio_session` name, and sends HSTS. Required for any non-loopback deployment. |
 | `STUDIO_TRUST_PROXY` | off | `1` keys throttling by `CF-Connecting-IP`/`X-Forwarded-For`. Only behind a proxy that overwrites those headers. |
 | `STUDIO_LAMBDA_UPSTREAM` | — | e.g. `http://127.0.0.1:8000/rpc`: the studio proxies same-origin `POST /rpc` there |
+| `STUDIO_EMBED_LAMBDA` | off | `1` serves Assign07 JSON-RPC at same-origin `POST /rpc` in-process (PythonAnywhere) |
 
 **Loopback-only HTTP exception.** Local development runs over plain HTTP on
 `127.0.0.1`, so the cookie is `studio_session` without `Secure` (a browser
@@ -173,9 +174,9 @@ version in `meta.schema_version`; currently 2).
  │   Origin check ─┐                        │      process → lambda3.py
  │   session check ┼─ auth layer            │      (no database access)
  │   CSRF check  ──┘  studio_db/auth/       │
- │     accounts.py   register/login/change  │      Public deploy: the studio
- │     passwords.py  NFC, policy, Argon2id  │      proxies same-origin /rpc to
- │                   verifier (argon2-cffi) │      loopback :8000
+ │     accounts.py   register/login/change  │      Public deploy: embed /rpc
+ │     passwords.py  NFC, policy, Argon2id  │      (STUDIO_EMBED_LAMBDA=1) or
+ │                   verifier (argon2-cffi) │      proxy via STUDIO_LAMBDA_UPSTREAM
  │     sessions.py   token hash, expiry     │
  │     csrf.py       session-bound tokens   │
  │     rate_limit.py account + client keys  │
@@ -217,9 +218,6 @@ a passphrase of at least 15 characters that you do not use anywhere else, then
 sign in at `/signin`. Do not post passwords in issues, chat, or the write-up.
 External-network checks are recorded in `TESTING.md`.
 
-Local alternative (laptop + Cloudflare quick tunnel): `tools/public_deploy.py`
-with `cloudflared`. Prefer PythonAnywhere for a URL that survives overnight.
-
 ## Presentation
 
 Recording follows Assign06 rules: face visible, readable slides, audible
@@ -242,8 +240,7 @@ narration, covering every rubric topic. Slides: `final-slides.pptx` / `.pdf`
 | `PYTHONANYWHERE.md` | Public HTTPS deploy steps (bonus) |
 | `AI-TRANSCRIPT.md` | AI assistance record |
 
-Rebuild the deck and script with `tools/build_slides.py` and
-`tools/build_script_doc.py` (requires `python-pptx` and `python-docx`).
+Rebuild the deck with `tools/build_slides.py` (requires `python-pptx`).
 
 ## Limitations
 

@@ -115,16 +115,11 @@ that fits. LAMBDA3 is 23% — that block needs the most airtime.
 **Assistant:** Eighteen slides, ~18 minutes. Agenda shows the weight table.
 Section titles match: architecture 8.5%, auth/CSRF/ownership 12.5%, REST/
 durability 10.5%, LAMBDA3 walkthrough 23% (six slides including the
-source-to-result trace), integration/tests/limits 15.5%. The spoken script
-is a separate Word/PDF (`presentation-script.docx` / `.pdf`), not PowerPoint
-notes. Rebuild with `tools/build_slides.py` and `tools/build_script_doc.py`.
+source-to-result trace), integration/tests/limits 15.5%. Spoken cue script
+kept local (not submitted). Rebuild slides with `tools/build_slides.py`.
 
-**What I kept:** `final-slides.pptx`, `presentation-script.docx` (and PDF),
-`PRESENTATION.md`, and the builder scripts.
-
-**Me:** Put the script in a separate Word/PDF file, not in the slide notes.
-
-**What I kept:** cleared pptx notes; full cue script in the Word/PDF docs.
+**What I kept:** `final-slides.pptx` / `.pdf`, `PRESENTATION.md`, and
+`tools/build_slides.py`.
 
 ## 8. Recording rules and public-deploy bonus
 
@@ -132,13 +127,13 @@ notes. Rebuild with `tools/build_slides.py` and `tools/build_script_doc.py`.
 everything he asked,” not a fixed minute cap. Also do the +20 public HTTPS
 bonus.
 
-**Assistant:** Cloudflare quick tunnel via `tools/public_deploy.py`: LAMBDA3
-stays on loopback; studio gets `STUDIO_SECURE_COOKIES=1`, exact public origin,
-and a same-origin `/rpc` proxy (`STUDIO_LAMBDA_UPSTREAM`). External checks in
-`tools/public_checks.py` and `TESTING.md`.
+**Assistant:** Public bonus on PythonAnywhere (stable HTTPS URL), with
+`STUDIO_SECURE_COOKIES=1`, exact public origin, trusted proxy headers, and
+Assign07 LAMBDA3 embedded at same-origin `/rpc`. External checks and a
+phone-on-cellular check are recorded in `TESTING.md`.
 
-**What I kept:** deploy launcher, `/rpc` proxy, client-config hint, README
-public URL notes, and a green external check run including process restart.
+**What I kept:** `wsgi.py`, `PYTHONANYWHERE.md`, PA bootstrap/backup helpers,
+embedded `/rpc`, and the public URL in `README.md`.
 
 ## 9. Audit against the brief
 

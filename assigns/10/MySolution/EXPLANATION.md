@@ -70,8 +70,8 @@ during a run cannot change what is reported.
 | Durable sessions (hash in SQLite) | A restart does not sign everyone out | Must scrub sessions from backups (done) |
 | Argon2id 19 MiB / t=2 / p=1 | The brief's minimum; measured 28.8 ms hash / 28.4 ms verify, so sign-in stays fast and a test suite of ~100 hashes stays quick | Weaker than 64 MiB/t=3 (153 ms measured); parameters live in each verifier, so raising them later upgrades hashes on login |
 | Throttling: 5 failures / 15 min, 1 s doubling to 30 s | Slows online guessing; a lock always expires, so a victim is never locked out for long | Users sharing a NAT share a client key |
-| Same origin for studio and API | Cookies need no CORS or credentials mode, and the Origin check is exact | LAMBDA3 is on another port locally (CORS allowlist), proxied in public |
-| Local single-process deploy; Cloudflare quick tunnel for the bonus | Matches the brief; HTTPS without a server | Availability depends on the laptop |
+| Same origin for studio and API | Cookies need no CORS or credentials mode, and the Origin check is exact | LAMBDA3 is on another port locally (CORS allowlist); public deploy embeds `/rpc` |
+| Local single-process default; PythonAnywhere for the public HTTPS bonus | Matches the brief locally; stable HTTPS URL without keeping a laptop up | Free host: CPU-second quotas and idle reloads |
 
 ## 2. Authentication, sessions, and authorization
 
@@ -461,7 +461,7 @@ but the real function still runs.
   deletion; no identity proofing.
 - Single process and single host, and backups are local only.
 - Users behind one NAT share a throttle key.
-- The public deployment is a laptop behind a quick tunnel, with no monitoring.
+- The public deployment is a free PythonAnywhere web app (CPU-second quotas; no off-site monitoring).
 
 **Next improvement.** Account self-deletion: one transaction that removes the
 account's programs, collections, cases, sessions, CSRF contexts, and snapshots,

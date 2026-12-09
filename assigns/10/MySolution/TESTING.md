@@ -130,9 +130,8 @@ the real function still runs. None of these helpers are used by `serve.py`.
 
 Host: **PythonAnywhere** at
 [https://anaysharma.pythonanywhere.com](https://anaysharma.pythonanywhere.com)
-(`PYTHONANYWHERE.md`). Checker:
-`tools/public_checks.py --url https://anaysharma.pythonanywhere.com`.
-No credentials are recorded.
+(`PYTHONANYWHERE.md`). External HTTPS checks were run from outside the host
+against that origin on 2026-12-09. No credentials are recorded.
 
 | Check | Result |
 | --- | --- |

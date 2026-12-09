@@ -402,8 +402,8 @@ def create_app(config: AppConfig | None = None, database: Database | None = None
 
     def _client_key() -> str:
         # Proxy headers are client-controlled unless a trusted proxy sets them,
-        # so they are honored only when the deployment says so (Cloudflare
-        # Tunnel overwrites CF-Connecting-IP with the real client address).
+        # so they are honored only when STUDIO_TRUST_PROXY=1 (e.g. behind
+        # PythonAnywhere, which supplies the real client address).
         if config.trust_proxy_headers:
             forwarded = (
                 request.headers.get("CF-Connecting-IP", "").strip()

@@ -75,7 +75,7 @@ class AppConfig:
     )
     secure_cookies: bool = False
     # Honor CF-Connecting-IP / X-Forwarded-For for throttling keys. Only enable
-    # behind a proxy that overwrites them (Cloudflare Tunnel); never on a
+    # behind a proxy that overwrites them (e.g. PythonAnywhere); never on a
     # directly exposed port, where clients could forge them.
     trust_proxy_headers: bool = False
     session_idle_seconds: int = SESSION_IDLE_SECONDS
