@@ -413,6 +413,20 @@ def create_app(config: AppConfig | None = None, database: Database | None = None
                 return f"ip:{forwarded}"
         return f"ip:{request.remote_addr or 'unknown'}"
 
+    def _origin_allowed(origin: str) -> bool:
+        cleaned = origin.rstrip("/")
+        if cleaned in config.allowed_origins or cleaned == config.app_origin:
+            return True
+        # Phones sometimes load http:// while production config is https:// (same host).
+        parsed = urlparse(cleaned)
+        app = urlparse(config.app_origin)
+        return (
+            parsed.scheme in {"http", "https"}
+            and parsed.netloc == app.netloc
+            and not parsed.username
+            and not parsed.password
+        )
+
     def _require_origin() -> None:
         origin = request.headers.get("Origin")
         # Same-origin navigations may omit Origin; require it for credentialed API mutations.
@@ -422,14 +436,14 @@ def create_app(config: AppConfig | None = None, database: Database | None = None
             site = request.headers.get("Sec-Fetch-Site", "")
             if site in {"same-origin", "same-site", ""}:
                 host = request.host_url.rstrip("/")
-                if host in config.allowed_origins or host == config.app_origin:
+                if _origin_allowed(host):
                     return
-                # Behind Cloudflare the browser uses https:// while Flask may see http://Host.
+                # Behind a reverse proxy Flask may see http:// while the browser uses https://.
                 app_host = urlparse(config.app_origin).netloc
                 if request.host == app_host:
                     return
             raise csrf_failed("Origin missing or not allowed.")
-        if origin.rstrip("/") not in config.allowed_origins:
+        if not _origin_allowed(origin):
             raise csrf_failed("Origin not allowed.")
 
     def _require_csrf(session) -> None:
