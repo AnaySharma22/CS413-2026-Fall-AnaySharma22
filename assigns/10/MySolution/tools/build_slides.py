@@ -121,8 +121,7 @@ def build():
     title_slide(
         prs,
         "Password-Authenticated,\nCrash-Resilient LAMBDA-studio",
-        "CS413 Assign10 final project  ·  Anay Sharma\n"
-        "Explanation 70%  ·  Implementation 30%  ·  ~18 minutes",
+        "CS413 Assign10 final project  ·  Anay Sharma",
     )
 
     # --- 2 Agenda ---
@@ -383,7 +382,7 @@ def build():
             "Out of scope: email verify, password reset, MFA, account deletion",
             "Single process, single host; backups local; shared NAT = shared throttle",
             "Backups keep verifiers (restrict access) but no sessions or tokens",
-            "Bonus: public HTTPS host, Secure cookie, HSTS, persistent DB + backup tool",
+            "Bonus: public HTTPS host, Secure cookie, HSTS, persistent DB + daily backup",
             "Next: atomic account self-deletion + backup retention policy",
             "Without CSRF / owner filter / transactions → forged deletes, data leaks, torn writes",
         ],
