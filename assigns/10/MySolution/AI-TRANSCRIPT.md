@@ -132,8 +132,8 @@ bonus.
 Assign07 LAMBDA3 embedded at same-origin `/rpc`. External checks and a
 phone-on-cellular check are recorded in `TESTING.md`.
 
-**What I kept:** `wsgi.py`, `PYTHONANYWHERE.md`, PA bootstrap/backup helpers,
-embedded `/rpc`, and the public URL in `README.md`.
+**What I kept:** `wsgi.py`, `PYTHONANYWHERE.md`, embedded `/rpc`, and the
+public URL in `README.md` (no separate PA bootstrap/backup wrappers).
 
 ## 9. Audit against the brief
 

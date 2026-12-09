@@ -73,8 +73,6 @@ From `assigns/10/MySolution`:
 | `.venv\Scripts\python tools\backup.py restore <file>` | Validate, keep a pre-restore copy, then replace the live database (service stopped) |
 | `.venv\Scripts\python tools\bench_argon2.py` | Measure Argon2id hash/verify time for the configured work factor |
 | `.venv\Scripts\python tools\lambda3_trace.py ["source"]` | Trace a LAMBDA program through scan, parse, type check, evaluate, compile, and JSON-RPC |
-| `bash tools/pa_bootstrap.sh` | On PythonAnywhere: venv + deps + smoke-import (see `PYTHONANYWHERE.md`) |
-| `.venv\Scripts\python tools\pa_daily_backup.py` | Scrubbed backup under `STUDIO_DATA_DIR/backups/` (keeps 14) |
 
 ## Environment
 
@@ -196,7 +194,7 @@ version in `meta.schema_version`; currently 2).
 ## Bonus: public HTTPS deployment
 
 Hosted on **PythonAnywhere** (free web app) at a stable HTTPS URL. Setup
-steps: `PYTHONANYWHERE.md`. Bootstrap: `tools/pa_bootstrap.sh`.
+steps: `PYTHONANYWHERE.md`.
 
 **Public URL:** [https://anaysharma.pythonanywhere.com](https://anaysharma.pythonanywhere.com)
 
@@ -207,7 +205,7 @@ steps: `PYTHONANYWHERE.md`. Bootstrap: `tools/pa_bootstrap.sh`.
 | Auth controls | Same code paths as local: Argon2id, server-side sessions, session-bound CSRF + exact Origin, throttling (proxy headers trusted), per-account ownership |
 | LAMBDA3 | Embedded in the same WSGI app at same-origin `POST /rpc` (`STUDIO_EMBED_LAMBDA=1`); still runs each job in a killable worker process |
 | Durable database | `/home/<user>/studio-data/studio.db` on PythonAnywhere persistent disk (outside the git tree) |
-| Backup schedule | Manual on free PythonAnywhere (Tasks are paid): run `tools/pa_daily_backup.py` from a Bash console; keeps 14 scrubbed copies under `studio-data/backups/` |
+| Backup schedule | Manual on free PythonAnywhere (Tasks are paid): `STUDIO_DATA_DIR=… tools/backup.py backup` |
 | Restore | Stop/reload web app as needed; `tools/backup.py restore` against `STUDIO_DATA_DIR` |
 | Availability | Free web app; reload/extend on the Web tab if it idles; CPU-second limits apply |
 | Secrets | None in the repository or client bundles; `studio-data/` stays on the host |

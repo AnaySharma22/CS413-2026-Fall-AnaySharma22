@@ -2,35 +2,33 @@
 
 Free account → `https://<username>.pythonanywhere.com` with HTTPS, persistent
 SQLite under `/home/<username>/studio-data/`, and Assign07 LAMBDA3 mounted at
-same-origin `POST /rpc` (`STUDIO_EMBED_LAMBDA=1`).
+same-origin `POST /rpc` (`STUDIO_EMBED_LAMBDA=1` via `wsgi.py`).
 
-## What you do (about 10 minutes)
+## Setup
 
-### 1. Create the account
+### 1. Account
 
-1. Open [https://www.pythonanywhere.com](https://www.pythonanywhere.com) and
-   register a **Beginner (free)** account.
-2. Pick a username you are fine publishing (it appears in the URL).
-3. Tell me the username when it is ready — or continue with the steps below.
+Register a **Beginner (free)** account at
+[pythonanywhere.com](https://www.pythonanywhere.com). The username appears in
+the public URL.
 
-### 2. Bootstrap in a Bash console
-
-Consoles → **Bash**, then:
+### 2. Clone and virtualenv (Bash console)
 
 ```bash
 git clone https://github.com/AnaySharma22/CS413-2026-Fall-AnaySharma22.git
-bash ~/CS413-2026-Fall-AnaySharma22/assigns/10/MySolution/tools/pa_bootstrap.sh
+cd ~/CS413-2026-Fall-AnaySharma22/assigns/10/MySolution
+mkdir -p ~/studio-data/backups
+mkvirtualenv -p python3.12 studio   # or: python3.12 -m venv ~/.virtualenvs/studio
+workon studio                       # or: source ~/.virtualenvs/studio/bin/activate
+pip install -r requirements.txt
 ```
 
-That clones/pulls the repo, creates virtualenv `studio`, installs
-`requirements.txt`, creates `~/studio-data`, and smoke-imports `wsgi.py`.
+Use whichever Python 3.12+ the host provides; match that version when creating
+the web app.
 
 ### 3. Web app
 
-Web → **Add a new web app** → **Manual configuration** → pick the **same
-Python version** the bootstrap used (printed in the console).
-
-On the Web tab set:
+Web → **Add a new web app** → **Manual configuration** → same Python version.
 
 | Field | Value |
 | --- | --- |
@@ -38,7 +36,7 @@ On the Web tab set:
 | Working directory | same as source code |
 | Virtualenv | `/home/<username>/.virtualenvs/studio` |
 
-Open the **WSGI configuration file** link. Delete the default contents and put:
+Open the **WSGI configuration file**, replace the defaults with:
 
 ```python
 import sys
@@ -46,33 +44,28 @@ path = "/home/<username>/CS413-2026-Fall-AnaySharma22/assigns/10/MySolution"
 if path not in sys.path:
     sys.path.insert(0, path)
 
-# Optional but explicit:
 import os
 os.environ["STUDIO_PA_USER"] = "<username>"
 
 from wsgi import application  # noqa: F401
 ```
 
-Replace `<username>` with your PythonAnywhere username in every place.
+Replace `<username>` everywhere, then **Reload**.
 
-Click **Reload**.
+### 4. Backup / restore
 
-### 4. Backup (manual on free accounts)
-
-Scheduled Tasks are a **paid** feature on current free accounts. Take a scrubbed
-backup from a Bash console when you want one:
+Scheduled Tasks are paid on free accounts. When you want a scrubbed backup:
 
 ```bash
-/home/<username>/.virtualenvs/studio/bin/python \
-  /home/<username>/CS413-2026-Fall-AnaySharma22/assigns/10/MySolution/tools/pa_daily_backup.py
+cd ~/CS413-2026-Fall-AnaySharma22/assigns/10/MySolution
+export STUDIO_DATA_DIR=/home/<username>/studio-data
+~/.virtualenvs/studio/bin/python tools/backup.py backup
 ```
 
-That writes under `~/studio-data/backups/` and keeps the newest 14. The live
-database itself already sits on PythonAnywhere persistent disk.
+Restore uses the same tool against that data directory (`verify` / `restore`).
+The live database is already on PythonAnywhere persistent disk.
 
 ### 5. Smoke check
-
-Open:
 
 - `https://<username>.pythonanywhere.com/`
 - `https://<username>.pythonanywhere.com/register`
@@ -80,19 +73,19 @@ Open:
 
 Then register, sign in, save a program, and run a collection (uses `/rpc`).
 
-Free web apps go idle after ~3 months of no visits and need an occasional
-Reload / extend on the Web tab during the instructor review window.
+Free web apps idle after long inactivity; use Reload / extend on the Web tab
+during the review window.
 
 ## What the code does here
 
 - `wsgi.py` — production entry: Secure cookies, trust proxy, embed LAMBDA3,
   data dir under `/home/<user>/studio-data`
-- `STUDIO_EMBED_LAMBDA=1` — Assign07 JSON-RPC served at `POST /rpc` in the same
-  process (free tier cannot keep a second always-on server)
-- Backups scrub sessions (same as local `tools/backup.py`)
+- `STUDIO_EMBED_LAMBDA=1` — Assign07 JSON-RPC at `POST /rpc` in the same process
+  (free tier cannot keep a second always-on server)
+- Backups scrub sessions via the shared `tools/backup.py`
 
-## Limits to expect
+## Limits
 
 - ~100 CPU-seconds/day on free; Argon2 + LAMBDA3 workers count against it
-- 512 MiB disk; keep backups pruned (`pa_daily_backup.py` keeps 14)
-- One web worker; fine for course reviewers, not for heavy traffic
+- 512 MiB disk; prune old backups under `studio-data/backups/` as needed
+- One web worker; fine for course reviewers, not heavy traffic
